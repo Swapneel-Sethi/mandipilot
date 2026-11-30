@@ -6,6 +6,7 @@ export type ProvenanceStatus =
   | "VERIFIED_STATIC" 
   | "WEB_BENCHMARK" 
   | "RESEARCH_ESTIMATE" 
+  | "DERIVED_ESTIMATE"
   | "DEMO_SYNTHETIC";
 
 export type Provenance = {

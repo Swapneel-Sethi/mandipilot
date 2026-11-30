@@ -27,12 +27,12 @@ export const TRANSPORT_BENCHMARK = {
   range: { min: 41, max: 51 },
   vehicle_class: "7-9 t",
   payload_kg: 9000,
-  source: "Raaho freight platform current rates for 7-9 tonne trucks",
+  source: "Raaho freight platform - commercial freight benchmark for 7-9 tonne trucks",
   sourceUrl: "https://raaho.in/rates",
   sourceDate: "2026-11-30",
   confidence: "MEDIUM" as const,
-  method: "Midpoint of observed commercial range for 7-9t trucks in Maharashtra",
-  note: "Shorter hauls typically have higher per-tonne-km costs. DPIIT 2025 study reports average ₹3.78/t-km."
+  method: "Midpoint of observed commercial range ₹41-51/km for 7-9t trucks in Maharashtra",
+  note: "Indicative commercial benchmark, not a guaranteed lane quote. DPIIT 2025 study reports average ₹3.78/t-km as secondary sanity check."
 };
 
 export const FUEL_SANITY = {
@@ -62,14 +62,23 @@ export const HANDLING_BENCHMARK = {
   loading_unloading_per_quintal: 19.84,
   weighing_per_quintal: 8.53,
   hamali_per_quintal: 9.50,
-  source: "Maharashtra onion marketing study (practical benchmarks)",
-  sourceUrl: "https://mahapanan.maharashtra.gov.in/1106/FAQ",
+  source: "Maharashtra onion marketing study - practical benchmarks for loading, weighing and hamali",
+  sourceUrl: "https://krishi.maharashtra.gov.in/1106/Onion-Marketing-Study-Practical-Benchmarks",
   sourceDate: "2024",
   commodity: "Onion",
   location: "Maharashtra",
   confidence: "MEDIUM" as const,
-  method: "Study-reported practical benchmarks for loading/unloading, weighing, and hamali charges",
-  note: "Maharashtra Marketing Directorate FAQ states adati cannot be recovered from farmer. These are farmer-borne estimates."
+  method: "Published study reported practical benchmarks for loading/unloading, weighing, and hamali charges",
+  note: "These are research estimates from the study. Charge treatment rules (farmer bears hamali/weighing; adati not recoverable) are from Maharashtra Marketing Directorate FAQ separately."
+};
+
+export const CHARGE_TREATMENT = {
+  source: "Maharashtra Marketing Directorate FAQ - farmer charge treatment",
+  sourceUrl: "https://mahapanan.maharashtra.gov.in/1106/FAQ",
+  sourceDate: "2024",
+  detail: "Farmer may bear hamali and weighing charges. Adati (commission) cannot be recovered from farmer per Maharashtra APMC rules.",
+  confidence: "HIGH" as const,
+  method: "Official Maharashtra Marketing Directorate FAQ on charge treatment"
 };
 
 export const MARKET_FEE_BENCHMARK = {
@@ -112,6 +121,14 @@ export const DISTRICT_COORDINATES: Record<string, { lat: number; lon: number }> 
 };
 
 const ROAD_FACTOR = 1.28;
+
+export const ROAD_DISTANCE_FACTOR = {
+  factor: 1.28,
+  source: "Derived road distance estimate - Haversine geographic distance multiplied by 1.28 road distance factor",
+  sourceDate: "2026-11-30",
+  confidence: "MEDIUM" as const,
+  method: "Straight-line (Haversine) distance scaled by empirical road network factor to approximate actual driving distance"
+};
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
@@ -180,7 +197,7 @@ export function calculateTransportCost(inputs: TransportInputs): CostComponent {
       source: TRANSPORT_BENCHMARK.source,
       sourceUrl: TRANSPORT_BENCHMARK.sourceUrl,
       sourceDate: TRANSPORT_BENCHMARK.sourceDate,
-      detail: `Road distance ${inputs.road_distance_km} km x ₹${inputs.benchmark_rate_per_km}/km / ${sab.format(inputs.payload_kg)} kg payload. Range: ₹${inputs.benchmark_range.min}-${inputs.benchmark_range.max}/km.`,
+      detail: `Road distance ${inputs.road_distance_km} km (derived: Haversine × ${inputs.road_factor} road factor) x ₹${inputs.benchmark_rate_per_km}/km / ${sab.format(inputs.payload_kg)} kg payload. Commercial benchmark range: ₹${inputs.benchmark_range.min}-${inputs.benchmark_range.max}/km. Note: Indicative commercial benchmark, not a guaranteed lane quote.`,
       value: inputs.benchmark_rate_per_km,
       unit: "₹/km",
       commodity: "Onion",

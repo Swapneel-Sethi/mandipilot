@@ -199,6 +199,7 @@ export const provenanceLabel: Record<ProvenanceStatus, string> = {
   VERIFIED_STATIC: "VERIFIED STATIC",
   WEB_BENCHMARK: "WEB BENCHMARK",
   RESEARCH_ESTIMATE: "RESEARCH ESTIMATE",
+  DERIVED_ESTIMATE: "DERIVED ESTIMATE",
   DEMO_SYNTHETIC: "DEMO SYNTHETIC"
 };
 
@@ -208,6 +209,7 @@ export const provenanceTone: Record<ProvenanceStatus, "success" | "neutral" | "a
   VERIFIED_STATIC: "neutral",
   WEB_BENCHMARK: "accent",
   RESEARCH_ESTIMATE: "warning",
+  DERIVED_ESTIMATE: "accent",
   DEMO_SYNTHETIC: "warning"
 };
 
