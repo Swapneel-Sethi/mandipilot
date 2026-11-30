@@ -218,7 +218,7 @@ export default function Home() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><Icon name="spark" /></div>
+          <div className="brand-mark"><img src="/logo.png" alt="MandiPilot" /></div>
           <div>
             <div className="brand-name">MandiPilot</div>
             <div className="brand-sub">Decision engine</div>
@@ -261,7 +261,7 @@ export default function Home() {
             </label>
             <button className="button secondary" onClick={loadDemo}>Load demo</button>
             <button className="button primary" onClick={runOptimization} disabled={running}>
-              <Icon name="spark" /> {running ? "Optimizing" : "Optimize"}
+              <img src="/truck.png" alt="Optimize" className="button-icon" /> {running ? "Optimizing" : "Optimize"}
             </button>
           </div>
         </header>
@@ -291,7 +291,7 @@ function Overview({ state, totalInventory, currentValue, onOptimize, running }: 
   const result = state.result;
   return (
     <div className="page-stack">
-      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares market prices, lot constraints and destination economics to maximize total net realization." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="optimize" /> {running ? "Running" : "Run optimizer"}</button>} />
+      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares market prices, lot constraints and destination economics to maximize total net realization." action={<button className="button primary" onClick={onOptimize} disabled={running}><img src="/truck.png" alt="Optimize" className="button-icon" /> {running ? "Running" : "Run optimizer"}</button>} />
 
       <div className="metric-grid">
         <Metric label="Total inventory" value={`${number.format(totalInventory)} kg`} detail={`${state.lots.length} farmer lots`} />
@@ -313,7 +313,7 @@ function Overview({ state, totalInventory, currentValue, onOptimize, running }: 
 
         <section className="panel-card">
           <SectionHeader eyebrow="Decision surface" title="Current vs optimized" />
-          {result ? <Comparison result={result} /> : <div className="empty-state"><div className="empty-icon"><Icon name="optimize" /></div><h3>Run the optimizer</h3><p>The seeded scenario is ready. The first run creates a full allocation ledger and explanation trail.</p><button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> Optimize now</button></div>}
+          {result ? <Comparison result={result} /> : <div className="empty-state"><div className="empty-icon"><img src="/truck.png" alt="Optimize" className="empty-icon-img" /></div><h3>Run the optimizer</h3><p>The seeded scenario is ready. The first run creates a full allocation ledger and explanation trail.</p><button className="button primary" onClick={onOptimize} disabled={running}><img src="/truck.png" alt="Optimize" className="button-icon" /> Optimize now</button></div>}
         </section>
       </div>
 
