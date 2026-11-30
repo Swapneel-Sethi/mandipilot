@@ -134,13 +134,33 @@ tbody tr:hover { background: rgba(255,255,255,0.018); }
 .detail-value { color: var(--ink); font-size: 12px; margin-top: 5px; word-break: break-word; }
 .detail-sub { margin-top: 2px; color: var(--ink-tertiary); font-size: 10px; line-height: 1.4; }
 
-.source-banner { margin-top: 18px; padding: 15px 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; border: 1px solid var(--hairline); background: var(--surface-2); border-radius: 10px; }
-.source-title { margin-top: 5px; color: var(--ink); font-size: 13px; font-weight: 500; }
-.source-copy { max-width: 690px; margin-top: 4px; color: var(--ink-subtle); font-size: 11px; line-height: 1.55; }
-.assumptions { margin-top: 14px; }
-.assumption { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--hairline); color: var(--ink-muted); font-size: 12px; line-height: 1.5; }
-.check { flex: 0 0 auto; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; color: #98d6a3; background: rgba(39,166,68,0.08); border: 1px solid rgba(39,166,68,0.18); }
-.check .icon { width: 11px; height: 11px; }
+.reason-cell { max-width: 320px; color: var(--ink-subtle); font-size: 11px; line-height: 1.4; }
+
+.constraint-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.constraint-item { padding: 12px; background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 8px; }
+.constraint-label { font-size: 11px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+.constraint-detail { font-size: 11px; color: var(--ink-subtle); line-height: 1.4; }
+
+.winner-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.winner-card { padding: 14px; background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 8px; }
+.winner-rank { font-size: 10px; font-weight: 600; color: var(--primary); margin-bottom: 4px; }
+.winner-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+.winner-location { font-size: 10px; color: var(--ink-tertiary); margin-bottom: 6px; }
+.winner-qty { font-size: 12px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+.winner-net { font-size: 12px; font-weight: 500; color: #7ed791; margin-bottom: 6px; }
+.winner-reason { font-size: 10px; color: var(--ink-subtle); line-height: 1.4; }
+
+.metric-grid.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metric-grid.compact .metric-card { min-height: 100px; padding: 14px 12px; }
+.metric-grid.compact .metric-value { font-size: 20px; }
+.metric-grid.compact .metric-label { font-size: 10px; }
+.metric-grid.compact .metric-detail { font-size: 10px; }
+
+.reason-cell { max-width: 320px; color: var(--ink-subtle); font-size: 11px; line-height: 1.4; }
+
+.detail-panel { margin-top: 16px; padding: 16px; background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 8px; }
+
+.badge.accent { color: #c0c4ff; border-color: rgba(94, 106, 210, 0.35); background: rgba(94, 106, 210, 0.10); }
 
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: flex; align-items: center; gap: 9px; padding: 11px 13px; background: var(--surface-3); border: 1px solid var(--hairline-strong); border-radius: 8px; color: var(--ink); box-shadow: 0 16px 40px var(--shadow); font-size: 12px; }
 .toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }

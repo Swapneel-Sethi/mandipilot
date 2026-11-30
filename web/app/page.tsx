@@ -63,7 +63,9 @@ function Icon({ name }: { name: string }) {
     arrow: "M5 12h14m-6-6 6 6-6 6",
     check: "M5 12l4 4L19 6",
     spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
-    filter: "M4 6h16M7 12h10M10 18h4"
+    filter: "M4 6h16M7 12h10M10 18h4",
+    eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 12c-2.2 0-4-1.8-4-4s1.8-4 4-4 4 1.8 4 4-1.8 4-4 4z",
+    target: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zM12 6v6l4 2"
   };
   return (
     <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -110,6 +112,7 @@ export default function Home() {
   const [state, setState] = useState<ViewState>({ lots: initialLots, destinations: initialDestinations, result: null, inventorySource: demoInventory });
   const [running, setRunning] = useState(false);
   const [selectedLot, setSelectedLot] = useState<string | null>(null);
+  const [selectedAllocation, setSelectedAllocation] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [lastOptimizedAt, setLastOptimizedAt] = useState<Date | null>(null);
   const modeRef = useRef<Mode>("real");
@@ -274,7 +277,7 @@ export default function Home() {
           {tab === "Lots" && <LotsView lots={state.lots} onSelect={setSelectedLot} selected={selectedLot} inventorySource={state.inventorySource} />}
           {tab === "Markets" && <MarketsView destinations={state.destinations} marketData={marketData} mode={mode} />}
           {tab === "Optimizer" && <OptimizerView result={state.result} lots={state.lots} destinations={state.destinations} running={running} onOptimize={runOptimization} mode={mode} marketData={marketData} />}
-          {tab === "Allocation" && <AllocationView result={state.result} destinations={state.destinations} onExport={exportAllocation} />}
+          {tab === "Allocation" && <AllocationView result={state.result} destinations={state.destinations} onExport={exportAllocation} onSelect={setSelectedAllocation} selected={selectedAllocation} />}
           {tab === "Audit" && <AuditView result={state.result} lots={state.lots} destinations={state.destinations} lastOptimizedAt={lastOptimizedAt} mode={mode} marketData={marketData} inventorySource={state.inventorySource} />}
         </div>
 
@@ -357,21 +360,298 @@ function MarketsView({ destinations, marketData, mode }: { destinations: Destina
 }
 
 function OptimizerView({ result, lots, destinations, running, onOptimize, mode, marketData }: { result: OptimizationResult | null; lots: Lot[]; destinations: Destination[]; running: boolean; onOptimize: () => void; mode: Mode; marketData: MarketDataSnapshot }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Optimizer" title="Allocation engine" description="Capacity constrained optimization with deterministic net value scoring." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> {running ? "Running" : "Run optimizer"}</button>} />{!result ? <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="optimize" /></div><h3>No decision run yet</h3><p>Run the optimizer to turn {lots.length} lots into an explainable allocation.</p></div> : <><div className="metric-grid"><Metric label="Optimized value" value={money.format(result.optimized_value)} detail={`${result.uplift_percent.toFixed(1)}% above current`} tone="accent" /><Metric label="Uplift" value={`+${money.format(result.uplift_value)}`} detail="Additional net realization" tone="positive" /><Metric label="Transport change" value={`${result.transport_saving_percent.toFixed(1)}%`} detail="Relative to current plan" /><Metric label="Unresolved" value={`${number.format(result.unresolved_quantity_kg)} kg`} detail="Capacity or quality conflict" /></div><section className="panel-card"><SectionHeader eyebrow="Allocation result" title="What the engine decided" /><AllocationTable result={result} /></section><section className="panel-card"><SectionHeader eyebrow="Run context" title="Data provenance for this optimization" /><div className="detail-grid"><Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} /><Detail label="Market source" value={marketData.source} /><Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} /><Detail label="Market data status" value={marketData.status} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total capacity" value={`${number.format(destinations.reduce((sum, d) => sum + d.capacity_kg, 0))} kg`} /><Detail label="Cost model" value={mode === "demo" ? "Demo synthetic" : "Verified market data + researched logistics benchmarks + explicit derived assumptions"} /></div></section><section className="panel-card"><SectionHeader eyebrow="Cost model details" title="Researched logistics benchmarks (real mode)" /><div className="detail-grid"><Detail label="Transport benchmark" value="WEB BENCHMARK" detail="Raaho platform: observed range ₹41-51/km for 7-9t trucks, midpoint ₹46/km used | Source: https://raaho.in/rates | Date: 30 Nov 2026 | Confidence: MEDIUM | Note: Indicative commercial benchmark, not a guaranteed lane quote" /><Detail label="Storage benchmark" value="VERIFIED STATIC" detail="Punjab & Sind Bank Warehousing CFS Ambad Nashik: ₹1.86/kg/month + insurance ₹0.05/₹100/month | Date: Apr 2025 | Confidence: HIGH" /><Detail label="Farmer marketing handling" value="RESEARCH ESTIMATE" detail="Loading/unloading ₹19.84/qtl + weighing ₹8.53/qtl + hamali ₹9.50/qtl | Published study: Production and marketing of summer onion in Bhandara district | Source: https://www.scinovex.com/articles/W4413023223 | Date: 2025 | Location: Bhandara, Maharashtra | Confidence: MEDIUM | Note: Research estimate, not an official Nashik tariff" /><Detail label="CFS warehouse handling" value="VERIFIED STATIC" detail="CWC CFS Ambad Nashik revised tariff FY 2026-27: ₹2.39/kg handling (loading/unloading, stacking, weighing, documentation) | Source: https://cewacor.nic.in/Docs/REVISEDstorageTARIFFFY2627.pdf | Date: Apr 2026 | Location: Nashik | Confidence: HIGH | Note: Applies only when CFS/warehouse storage is selected. Does not automatically subtract from farmer realization." /><Detail label="Charge treatment" value="VERIFIED STATIC" detail="Farmer bears hamali/weighing; adati not recoverable from farmer | Maharashtra Marketing Directorate FAQ: https://mahapanan.maharashtra.gov.in/1106/FAQ | Date: 2024 | Confidence: HIGH" /><Detail label="Market fee" value="VERIFIED STATIC" detail="APMC market fee ₹1/₹100 + supervision ₹0.05/₹100 | Maharashtra Marketing Directorate: https://mahapanan.maharashtra.gov.in/1052/1018/Agricultural-Produce-Market-Committee---Overview | Typically buyer-borne | Confidence: MEDIUM" /><Detail label="Road distance" value="DERIVED ESTIMATE" detail="Haversine straight-line distance × 1.28 road factor | Derived road distance estimate | Confidence: MEDIUM" /></div></section></>}</div>;
+  if (!result) {
+    return (
+      <div className="page-stack">
+        <SectionHeader eyebrow="Optimizer" title="Allocation engine" description="Capacity constrained optimization with deterministic net value scoring." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> {running ? "Running" : "Run optimizer"}</button>} />
+        <div className="panel-card empty-state tall">
+          <div className="empty-icon"><Icon name="optimize" /></div>
+          <h3>No decision run yet</h3>
+          <p>Run the optimizer to turn {lots.length} lots into an explainable allocation.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const totalInventory = lots.reduce((sum, lot) => sum + lot.quantity_kg, 0);
+  const allocatedQty = Object.values(result.destination_load).reduce((sum, v) => sum + v, 0);
+  const unresolvedQty = result.unresolved_quantity_kg;
+
+  // Destination level summary for compact table
+  type DestinationSummary = {
+    destination_id: string;
+    destination_name: string;
+    destination_location: string;
+    quantity_kg: number;
+    net_per_kg: number;
+    net_value: number;
+    reason: string;
+  };
+
+  const destinationSummary = Object.entries(result.destination_load).map(([destId, qty]): DestinationSummary | null => {
+    const dest = destinations.find(d => d.id === destId);
+    if (!dest) return null;
+    const destAllocations = result.allocations.filter(a => a.destination_id === destId);
+    const totalNetValue = destAllocations.reduce((sum, a) => sum + a.net_value, 0);
+    const avgNetPerKg = qty > 0 ? totalNetValue / qty : 0;
+    const topReason = destAllocations[0]?.reason || "";
+    return {
+      destination_id: destId,
+      destination_name: dest.name,
+      destination_location: dest.location,
+      quantity_kg: qty,
+      net_per_kg: avgNetPerKg,
+      net_value: totalNetValue,
+      reason: topReason
+    };
+  }).filter((d): d is DestinationSummary => d !== null).sort((a, b) => (b?.net_value ?? 0) - (a?.net_value ?? 0));
+
+  // Constraints summary
+  const constraints = [
+    { label: "Destination capacity", detail: `${destinations.length} destinations, ${number.format(destinations.reduce((sum, d) => sum + d.capacity_kg, 0))} kg total` },
+    { label: "Lot grade requirements", detail: `Grades A, B, C enforced against destination minimums` },
+    { label: "Sale price", detail: `OGD / AGMARKNET modal prices per destination` },
+    { label: "Transport cost", detail: `Commercial benchmark (Raaho) x derived road distance` },
+    { label: "Storage cost", detail: `CFS Ambad Nashik tariff (₹1.86/kg/month)` },
+    { label: "Farmer borne handling", detail: `Research estimate (₹19.84/qtl loading + ₹8.53/qtl weighing + ₹9.50/qtl hamali)` },
+    { label: "Market fee treatment", detail: `Buyer-borne (APMC ₹1/₹100 + supervision ₹0.05/₹100)` }
+  ];
+
+  // Why these destinations won - top destinations by net value
+  const topDestinations = destinationSummary.slice(0, 3);
+
+  return (
+    <div className="page-stack">
+      <SectionHeader eyebrow="Optimizer" title="Allocation engine" description="Capacity constrained optimization with deterministic net value scoring." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> {running ? "Running" : "Run optimizer"}</button>} />
+
+      <div className="metric-grid">
+        <Metric label="Optimized value" value={money.format(result.optimized_value)} detail={`${result.uplift_percent.toFixed(1)}% above current`} tone="accent" />
+        <Metric label="Uplift" value={`+${money.format(result.uplift_value)}`} detail="Additional net realization" tone="positive" />
+        <Metric label="Transport change" value={`${result.transport_saving_percent.toFixed(1)}%`} detail="Relative to current plan" />
+        <Metric label="Unresolved" value={`${number.format(result.unresolved_quantity_kg)} kg`} detail="Capacity or quality conflict" />
+      </div>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Decision summary" title="What the engine decided" />
+        <p>{number.format(totalInventory)} kg evaluated across {destinations.length} destinations.</p>
+        <p>Allocation maximized modeled farmer net realization while respecting destination capacity and grade constraints.</p>
+        <p>{number.format(allocatedQty)} kg allocated. {number.format(unresolvedQty)} kg unresolved.</p>
+      </section>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Constraints considered" title="What the engine respected" />
+        <div className="constraint-grid">
+          {constraints.map((c, i) => (
+            <div key={i} className="constraint-item">
+              <div className="constraint-label">{c.label}</div>
+              <div className="constraint-detail">{c.detail}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Why these destinations won" title="Highest impact allocations" />
+        <div className="winner-grid">
+          {topDestinations.map((d, i) => (
+            <div key={d.destination_id} className="winner-card">
+              <div className="winner-rank">{i + 1}</div>
+              <div className="winner-name">{d.destination_name}</div>
+              <div className="winner-location">{d.destination_location}</div>
+              <div className="winner-qty">{number.format(d.quantity_kg)} kg</div>
+              <div className="winner-net">₹{decimals.format(d.net_per_kg)} / kg</div>
+              <div className="winner-reason">{d.reason}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Destination summary" title="Allocation by destination" />
+        <DestinationSummaryTable destinations={destinationSummary} />
+      </section>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Run context" title="Data provenance for this optimization" />
+        <div className="detail-grid">
+          <Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} />
+          <Detail label="Market source" value={marketData.source} />
+          <Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} />
+          <Detail label="Market data status" value={marketData.status} />
+          <Detail label="Destinations" value={String(destinations.length)} />
+          <Detail label="Total capacity" value={`${number.format(destinations.reduce((sum, d) => sum + d.capacity_kg, 0))} kg`} />
+          <Detail label="Cost model" value={mode === "demo" ? "Demo synthetic" : "Verified market data + researched logistics benchmarks + explicit derived assumptions"} />
+        </div>
+      </section>
+
+      <section className="panel-card">
+        <SectionHeader eyebrow="Cost model details" title="Researched logistics benchmarks (real mode)" />
+        <div className="detail-grid">
+          <Detail label="Transport benchmark" value="WEB BENCHMARK" detail="Raaho platform: observed range Rs.41-51/km for 7-9t trucks, midpoint Rs.46/km used | Source: https://raaho.in/rates | Date: 30 Nov 2026 | Confidence: MEDIUM | Note: Indicative commercial benchmark, not a guaranteed lane quote" />
+          <Detail label="Storage benchmark" value="VERIFIED STATIC" detail="Punjab & Sind Bank Warehousing CFS Ambad Nashik: Rs.1.86/kg/month + insurance Rs.0.05/Rs.100/month | Date: Apr 2025 | Confidence: HIGH" />
+          <Detail label="Farmer marketing handling" value="RESEARCH ESTIMATE" detail="Loading/unloading Rs.19.84/qtl + weighing Rs.8.53/qtl + hamali Rs.9.50/qtl | Published study: Production and marketing of summer onion in Bhandara district | Source: https://www.scinovex.com/articles/W4413023223 | Date: 2025 | Location: Bhandara, Maharashtra | Confidence: MEDIUM | Note: Research estimate, not an official Nashik tariff" />
+          <Detail label="CFS warehouse handling" value="VERIFIED STATIC" detail="CWC CFS Ambad Nashik revised tariff FY 2026-27: Rs.2.39/kg handling (loading/unloading, stacking, weighing, documentation) | Source: https://cewacor.nic.in/Docs/REVISEDstorageTARIFFFY2627.pdf | Date: Apr 2026 | Location: Nashik | Confidence: HIGH | Note: Applies only when CFS/warehouse storage is selected. Does not automatically subtract from farmer realization." />
+          <Detail label="Charge treatment" value="VERIFIED STATIC" detail="Farmer bears hamali/weighing; adati not recoverable from farmer | Maharashtra Marketing Directorate FAQ: https://mahapanan.maharashtra.gov.in/1106/FAQ | Date: 2024 | Confidence: HIGH" />
+          <Detail label="Market fee" value="VERIFIED STATIC" detail="APMC market fee Rs.1/Rs.100 + supervision Rs.0.05/Rs.100 | Maharashtra Marketing Directorate: https://mahapanan.maharashtra.gov.in/1052/1018/Agricultural-Produce-Market-Committee---Overview | Typically buyer-borne | Confidence: MEDIUM" />
+          <Detail label="Road distance" value="DERIVED ESTIMATE" detail="Haversine straight-line distance x 1.28 road factor | Derived road distance estimate | Confidence: MEDIUM" />
+        </div>
+      </section>
+    </div>
+  );
 }
 
-function AllocationView({ result, destinations, onExport }: { result: OptimizationResult | null; destinations: Destination[]; onExport: () => void }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Allocation ledger" title="Recommended destinations" description="A row level output that the FPO can review, export and act on." action={<button className="button secondary" onClick={onExport} disabled={!result}><Icon name="download" /> Export CSV</button>} />{result ? <section className="panel-card"><AllocationTable result={result} destinations={destinations} detailed /></section> : <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="allocation" /></div><h3>Allocation appears here after optimization</h3><p>Run the optimizer to generate the recommendation ledger.</p></div>}</div>;
+function AllocationView({ result, destinations, onExport, onSelect, selected }: { result: OptimizationResult | null; destinations: Destination[]; onExport: () => void; onSelect: (id: string) => void; selected: string | null }) {
+  if (!result) {
+    return (
+      <div className="page-stack">
+        <SectionHeader eyebrow="Allocation ledger" title="Recommended destinations" description="Row level selling instructions generated from the optimization run." action={<button className="button primary" onClick={onExport} disabled={!result}><Icon name="download" /> Export CSV</button>} />
+        <div className="panel-card empty-state tall">
+          <div className="empty-icon"><Icon name="allocation" /></div>
+          <h3>Allocation appears here after optimization</h3>
+          <p>Run the optimizer to generate the recommendation ledger.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const totalInventory = result.allocations.reduce((sum, a) => sum + a.quantity_kg, 0);
+  const allocatedInventory = Object.values(result.destination_load).reduce((sum, v) => sum + v, 0);
+  const destinationCount = Object.keys(result.destination_load).length;
+  const unresolvedInventory = result.unresolved_quantity_kg;
+
+  return (
+    <div className="page-stack">
+      <SectionHeader eyebrow="Allocation ledger" title="Recommended destinations" description="Row level selling instructions generated from the optimization run." action={<button className="button primary" onClick={onExport} disabled={!result}><Icon name="download" /> Export CSV</button>} />
+
+      <div className="metric-grid compact">
+        <Metric label="Total inventory" value={`${number.format(totalInventory)} kg`} detail={`${result.allocations.length} farmer lots`} />
+        <Metric label="Allocated inventory" value={`${number.format(allocatedInventory)} kg`} detail={`${destinationCount} destinations`} />
+        <Metric label="Unresolved inventory" value={`${number.format(result.unresolved_quantity_kg)} kg`} detail="Capacity or quality conflict" />
+      </div>
+
+      <section className="panel-card">
+        <AllocationTable result={result} destinations={destinations} onSelect={onSelect} selected={selected} />
+      </section>
+
+      {selected && <AllocationDetail result={result} destinations={destinations} selectedId={selected} />}
+    </div>
+  );
 }
 
-function AllocationTable({ result, destinations, detailed = false }: { result: OptimizationResult; destinations?: Destination[]; detailed?: boolean }) {
+function DestinationSummaryTable({ destinations }: { destinations: { destination_id: string; destination_name: string; destination_location: string; quantity_kg: number; net_per_kg: number; net_value: number; reason: string }[] }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Destination</th>
+            <th>Location</th>
+            <th>Allocated</th>
+            <th>Net / kg</th>
+            <th>Net value</th>
+            <th>Primary reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {destinations.map((d) => (
+            <tr key={d.destination_id}>
+              <td className="primary-cell">{d.destination_name}</td>
+              <td className="sub-cell">{d.destination_location}</td>
+              <td>{number.format(d.quantity_kg)} kg</td>
+              <td className="money">₹{decimals.format(d.net_per_kg)}</td>
+              <td className="money strong">{money.format(d.net_value)}</td>
+              <td className="reason-cell">{d.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AllocationTable({ result, destinations, onSelect, selected }: { result: OptimizationResult; destinations?: Destination[]; onSelect: (id: string) => void; selected: string | null }) {
   const destMap = new Map(destinations?.map((d) => [d.id, d]) ?? []);
-  return <div className="table-wrap"><table><thead><tr><th>Lot</th><th>Farmer</th><th>Destination</th><th>Qty</th><th>Net / kg</th><th>Net value</th>{detailed && <th>Confidence</th>}{detailed && <th>Price src</th>}{detailed && <th>Cap src</th>}{detailed && <th>Trans src</th>}{detailed && <th>Stor src</th>}{detailed && <th>Hndl src</th>}{detailed && <th>Mkt fee src</th>}</tr></thead><tbody>{result.allocations.map((row, index) => { const dest = destMap.get(row.destination_id); return <tr key={`${row.lot_id}-${row.destination_id}-${index}`}><td className="mono">{row.lot_id}</td><td>{row.farmer_name}</td><td><div className="primary-cell">{row.destination_name}</div><div className="sub-cell">{row.reason}</div></td><td>{number.format(row.quantity_kg)} kg</td><td className="money">₹{decimals.format(row.net_per_kg)}</td><td className="money strong">{money.format(row.net_value)}</td>{detailed && <td><Badge tone="success">{row.confidence}%</Badge></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.price_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.capacity_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.transport_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.storage_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.handling_source ?? {status: "DEMO_SYNTHETIC" as const, source: "N/A", detail: "Not available"}} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.market_fee_source ?? {status: "DEMO_SYNTHETIC" as const, source: "N/A", detail: "Not available"}} /></td>}</tr>; })}</tbody></table></div>;
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lot</th>
+            <th>Farmer</th>
+            <th>Destination</th>
+            <th>Qty</th>
+            <th>Net / kg</th>
+            <th>Net value</th>
+            <th>Confidence</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.allocations.map((row, index) => {
+            const dest = destMap.get(row.destination_id);
+            const rowKey = `${row.lot_id}-${row.destination_id}-${index}`;
+            const isSelected = selected === rowKey;
+            return (
+              <tr
+                key={rowKey}
+                className={isSelected ? "selected-row" : ""}
+                onClick={() => onSelect(rowKey)}
+              >
+                <td className="mono">{row.lot_id}</td>
+                <td>{row.farmer_name}</td>
+                <td>
+                  <div className="primary-cell">{row.destination_name}</div>
+                  <div className="sub-cell">{dest?.location}</div>
+                </td>
+                <td>{number.format(row.quantity_kg)} kg</td>
+                <td className="money">₹{decimals.format(row.net_per_kg)}</td>
+                <td className="money strong">{money.format(row.net_value)}</td>
+                <td><Badge tone="success">{row.confidence}%</Badge></td>
+                <td className="reason-cell">{row.reason}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AllocationDetail({ result, destinations, selectedId }: { result: OptimizationResult; destinations: Destination[]; selectedId: string }) {
+  const destMap = new Map(destinations?.map((d) => [d.id, d]) ?? []);
+  const allocation = result.allocations.find((a, index) => `${a.lot_id}-${a.destination_id}-${index}` === selectedId);
+  if (!allocation) return null;
+
+  const dest = destMap.get(allocation.destination_id);
+
+  return (
+    <section className="panel-card detail-panel">
+      <SectionHeader eyebrow="Allocation detail" title={allocation.lot_id} description={`${allocation.farmer_name} · ${number.format(allocation.quantity_kg)} kg · Destination: ${allocation.destination_name}`} />
+      <div className="detail-grid">
+        <Detail label="Lot" value={allocation.lot_id} />
+        <Detail label="Farmer" value={allocation.farmer_name} />
+        <Detail label="Quantity" value={`${number.format(allocation.quantity_kg)} kg`} />
+        <Detail label="Destination" value={allocation.destination_name} />
+        <Detail label="Location" value={dest?.location ?? "N/A"} />
+        <Detail label="Net / kg" value={`₹${decimals.format(allocation.net_per_kg)}`} />
+        <Detail label="Net value" value={money.format(allocation.net_value)} />
+        <Detail label="Confidence" value={`${allocation.confidence}%`} />
+        <Detail label="Reason" value={allocation.reason} />
+        {dest && <Detail label="Price source" value={provenanceLabel[dest.price_source.status]} detail={dest.price_source.detail} />}
+        {dest && <Detail label="Capacity source" value={provenanceLabel[dest.capacity_source.status]} detail={dest.capacity_source.detail} />}
+        {dest && <Detail label="Transport source" value={provenanceLabel[dest.transport_source.status]} detail={dest.transport_source.detail} />}
+        {dest && <Detail label="Storage source" value={provenanceLabel[dest.storage_source.status]} detail={dest.storage_source.detail} />}
+        {dest && <Detail label="Handling source" value={provenanceLabel[dest.handling_source?.status ?? "DEMO_SYNTHETIC"]} detail={dest.handling_source?.detail} />}
+        {dest && <Detail label="Market fee source" value={provenanceLabel[dest.market_fee_source?.status ?? "DEMO_SYNTHETIC"]} detail={dest.market_fee_source?.detail} />}
+        {dest && <Detail label="Road distance" value={`${dest.distance_km} km`} detail={`Derived (Haversine × ${dest.cost_breakdown?.transport?.provenance?.detail?.match(/road factor (\d+)/)?.[1] ?? "1.28"} road factor)`} />}
+      </div>
+    </section>
+  );
 }
 
 function AuditView({ result, lots, destinations, lastOptimizedAt, mode, marketData, inventorySource }: { result: OptimizationResult | null; lots: Lot[]; destinations: Destination[]; lastOptimizedAt: Date | null; mode: Mode; marketData: MarketDataSnapshot; inventorySource: Provenance }) {
   const sampleDest = destinations[0];
-  return <div className="page-stack"><SectionHeader eyebrow="Audit trail" title="Inputs, assumptions and model state" description="This view is designed so a judge can inspect what the engine actually used." /><div className="two-col"><section className="panel-card"><SectionHeader eyebrow="Run state" title="Scenario evidence" /><div className="detail-grid"><Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} /><Detail label="Lots" value={String(lots.length)} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total inventory" value={`${number.format(lots.reduce((sum, lot) => sum + lot.quantity_kg, 0))} kg`} /><Detail label="Optimization status" value={result ? "Completed" : "Not run"} /><Detail label="Last optimization" value={lastOptimizedAt ? formatTimestamp(lastOptimizedAt) : "Not run"} /></div><div className="source-banner"><div><div className="eyebrow">Market source</div><div className="source-title">{mode === "demo" ? "Seeded demo snapshot" : `${marketData.source} · ${marketData.datasetTitle}`}</div><div className="source-copy">{mode === "demo" ? "The demo intentionally does not present synthetic values as live government data." : `Source date: ${formatSourceDate(marketData.sourceDate)}. Retrieved: ${formatSourceDate(marketData.retrievedAt)}. ${marketData.fallbackReason ?? "Verified government market snapshot from OGD / AGMARKNET."}`}</div></div><Badge tone={mode === "demo" ? "warning" : marketData.status === "LIVE" ? "success" : "neutral"}>{mode === "demo" ? "DEMO SYNTHETIC" : marketData.status}</Badge></div></section><section className="panel-card"><SectionHeader eyebrow="Data provenance" title="Source of every input" /><div className="detail-grid"><Detail label="Inventory source" value={provenanceLabel[inventorySource.status]} detail={inventorySource.detail} /><Detail label="Market source" value={provenanceLabel[marketData.status]} detail={marketData.source} /><Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} /><Detail label="Market dataset" value={marketData.datasetTitle} /><Detail label="Transport source" value={sampleDest ? provenanceLabel[sampleDest.transport_source.status] : "N/A"} detail={sampleDest?.transport_source.detail} /><Detail label="Storage source" value={sampleDest ? provenanceLabel[sampleDest.storage_source.status] : "N/A"} detail={sampleDest?.storage_source.detail} /><Detail label="Handling source" value={sampleDest ? provenanceLabel[sampleDest.handling_source?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.handling_source?.detail} /><Detail label="Market fee source" value={sampleDest ? provenanceLabel[sampleDest.market_fee_source?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.market_fee_source?.detail} /><Detail label="Capacity source" value={sampleDest ? provenanceLabel[sampleDest.capacity_source.status] : "N/A"} detail={sampleDest?.capacity_source.detail} /><Detail label="Destination type" value={destinations.length > 0 ? [...new Set(destinations.map((d) => d.type))].join(", ") : "N/A"} /></div></section></div><section className="panel-card"><SectionHeader eyebrow="Cost provenance" title="Researched logistics benchmarks and derived assumptions (real mode)" /><div className="detail-grid"><Detail label="Transport benchmark" value="WEB BENCHMARK" detail="Raaho platform: observed range ₹41-51/km for 7-9t trucks, midpoint ₹46/km used | Source: https://raaho.in/rates | Date: 30 Nov 2026 | Confidence: MEDIUM | Note: Indicative commercial benchmark, not a guaranteed lane quote" /><Detail label="Storage benchmark" value="VERIFIED STATIC" detail="Punjab & Sind Bank Warehousing CFS Ambad Nashik: ₹1.86/kg/month + insurance ₹0.05/₹100/month | Date: Apr 2025 | Confidence: HIGH" /><Detail label="Handling benchmark" value="RESEARCH ESTIMATE" detail="Loading/unloading ₹19.84/qtl + weighing ₹8.53/qtl + hamali ₹9.50/qtl | Maharashtra onion marketing study | Source: https://krishi.maharashtra.gov.in/1106/Onion-Marketing-Study-Practical-Benchmarks | Date: 2024 | Confidence: MEDIUM" /><Detail label="Charge treatment" value="VERIFIED STATIC" detail="Farmer bears hamali/weighing; adati not recoverable from farmer | Maharashtra Marketing Directorate FAQ: https://mahapanan.maharashtra.gov.in/1106/FAQ | Date: 2024 | Confidence: HIGH" /><Detail label="Market fee" value="VERIFIED STATIC" detail="APMC market fee ₹1/₹100 + supervision ₹0.05/₹100 | Maharashtra Marketing Directorate: https://mahapanan.maharashtra.gov.in/1052/1018/Agricultural-Produce-Market-Committee---Overview | Typically buyer-borne | Confidence: MEDIUM" /><Detail label="Road distance" value="DERIVED ESTIMATE" detail="Haversine straight-line distance × 1.28 road factor | Derived road distance estimate | Confidence: MEDIUM" /></div></section><section className="panel-card"><SectionHeader eyebrow="Model assumptions" title="What the optimizer assumes" />{result ? <div className="assumptions">{result.assumptions.map((item, index) => <div className="assumption" key={index}><span className="check"><Icon name="check" /></span><span>{item}</span></div>)}</div> : <div className="empty-state compact"><p>Run an optimization to inspect the active assumptions.</p></div>}</section><section className="panel-card"><SectionHeader eyebrow="Provenance" title="Why the result is explainable" /><div className="reason-grid"><Reason title="Input trace" body="Every allocation is linked to a lot and a destination input." /><Reason title="Constraint trace" body="Destination capacity and grade requirements are checked before allocation." /><Reason title="Value trace" body="Net value = sale price minus farmer-borne transport, storage, handling. Market fees typically buyer-borne." /><Reason title="Provenance trace" body="Price, capacity, transport, storage, handling, market fee provenance recorded per destination. Road distance is a derived estimate." /></div></section></div>;
+  return <div className="page-stack"><SectionHeader eyebrow="Audit trail" title="Inputs, assumptions and model state" description="This view is designed so a judge can inspect what the engine actually used." /><div className="two-col"><section className="panel-card"><SectionHeader eyebrow="Run state" title="Scenario evidence" /><div className="detail-grid"><Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} /><Detail label="Lots" value={String(lots.length)} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total inventory" value={`${number.format(lots.reduce((sum, lot) => sum + lot.quantity_kg, 0))} kg`} /><Detail label="Optimization status" value={result ? "Completed" : "Not run"} /><Detail label="Last optimization" value={lastOptimizedAt ? formatTimestamp(lastOptimizedAt) : "Not run"} /></div><div className="source-banner"><div><div className="eyebrow">Market source</div><div className="source-title">{mode === "demo" ? "Seeded demo snapshot" : `${marketData.source} · ${marketData.datasetTitle}`}</div><div className="source-copy">{mode === "demo" ? "The demo intentionally does not present synthetic values as live government data." : `Source date: ${formatSourceDate(marketData.sourceDate)}. Retrieved: ${formatSourceDate(marketData.retrievedAt)}. ${marketData.fallbackReason ?? "Verified government market snapshot from OGD / AGMARKNET."}`}</div></div><Badge tone={mode === "demo" ? "warning" : marketData.status === "LIVE" ? "success" : "neutral"}>{mode === "demo" ? "DEMO SYNTHETIC" : marketData.status}</Badge></div></section><section className="panel-card"><SectionHeader eyebrow="Data provenance" title="Source of every input" /><div className="detail-grid"><Detail label="Inventory source" value={provenanceLabel[inventorySource.status]} detail={inventorySource.detail} /><Detail label="Market source" value={provenanceLabel[marketData.status]} detail={marketData.source} /><Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} /><Detail label="Market dataset" value={marketData.datasetTitle} /><Detail label="Transport source" value={sampleDest ? provenanceLabel[sampleDest.transport_source.status] : "N/A"} detail={sampleDest?.transport_source.detail} /><Detail label="Storage source" value={sampleDest ? provenanceLabel[sampleDest.storage_source.status] : "N/A"} detail={sampleDest?.storage_source.detail} /><Detail label="Farmer marketing handling source" value={sampleDest ? provenanceLabel[sampleDest.handling_source?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.handling_source?.detail} /><Detail label="CFS warehouse handling source" value={sampleDest ? provenanceLabel[sampleDest.cost_breakdown?.cfs_handling?.provenance?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.cost_breakdown?.cfs_handling?.provenance?.detail} /><Detail label="Charge treatment" value={sampleDest ? provenanceLabel[sampleDest.market_fee_source?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.market_fee_source?.detail} /><Detail label="Market fee source" value={sampleDest ? provenanceLabel[sampleDest.market_fee_source?.status ?? "DEMO_SYNTHETIC"] : "N/A"} detail={sampleDest?.market_fee_source?.detail} /><Detail label="Capacity source" value={sampleDest ? provenanceLabel[sampleDest.capacity_source.status] : "N/A"} detail={sampleDest?.capacity_source.detail} /><Detail label="Destination type" value={destinations.length > 0 ? [...new Set(destinations.map((d) => d.type))].join(", ") : "N/A"} /></div></section></div><section className="panel-card"><SectionHeader eyebrow="Cost provenance" title="Researched logistics benchmarks and derived assumptions (real mode)" /><div className="detail-grid"><Detail label="Transport benchmark" value="WEB BENCHMARK" detail="Raaho platform: observed range Rs.41-51/km for 7-9t trucks, midpoint Rs.46/km used | Source: https://raaho.in/rates | Date: 30 Nov 2026 | Confidence: MEDIUM | Note: Indicative commercial benchmark, not a guaranteed lane quote" /><Detail label="Storage benchmark" value="VERIFIED STATIC" detail="Punjab & Sind Bank Warehousing CFS Ambad Nashik: Rs.1.86/kg/month + insurance Rs.0.05/Rs.100/month | Date: Apr 2025 | Confidence: HIGH" /><Detail label="Farmer marketing handling" value="RESEARCH ESTIMATE" detail="Loading/unloading Rs.19.84/qtl + weighing Rs.8.53/qtl + hamali Rs.9.50/qtl | Published study: Production and marketing of summer onion in Bhandara district | Source: https://www.scinovex.com/articles/W4413023223 | Date: 2025 | Location: Bhandara, Maharashtra | Confidence: MEDIUM | Note: Research estimate, not an official Nashik tariff" /><Detail label="CFS warehouse handling" value="VERIFIED STATIC" detail="CWC CFS Ambad Nashik revised tariff FY 2026-27: Rs.2.39/kg handling (loading/unloading, stacking, weighing, documentation) | Source: https://cewacor.nic.in/Docs/REVISEDstorageTARIFFFY2627.pdf | Date: Apr 2026 | Location: Nashik | Confidence: HIGH | Note: Applies only when CFS/warehouse storage is selected. Does not automatically subtract from farmer realization." /><Detail label="Charge treatment" value="VERIFIED STATIC" detail="Farmer bears hamali/weighing; adati not recoverable from farmer | Maharashtra Marketing Directorate FAQ: https://mahapanan.maharashtra.gov.in/1106/FAQ | Date: 2024 | Confidence: HIGH" /><Detail label="Market fee" value="VERIFIED STATIC" detail="APMC market fee Rs.1/Rs.100 + supervision Rs.0.05/Rs.100 | Maharashtra Marketing Directorate: https://mahapanan.maharashtra.gov.in/1052/1018/Agricultural-Produce-Market-Committee---Overview | Typically buyer-borne | Confidence: MEDIUM" /><Detail label="Road distance" value="DERIVED ESTIMATE" detail="Haversine straight-line distance x 1.28 road factor | Derived road distance estimate | Confidence: MEDIUM" /></div></section><section className="panel-card"><SectionHeader eyebrow="Model assumptions" title="What the optimizer assumes" />{result ? <div className="assumptions">{result.assumptions.map((item, index) => <div className="assumption" key={index}><span className="check"><Icon name="check" /></span><span>{item}</span></div>)}</div> : <div className="empty-state compact"><p>Run an optimization to inspect the active assumptions.</p></div>}</section><section className="panel-card"><SectionHeader eyebrow="Provenance" title="Why the result is explainable" /><div className="reason-grid"><Reason title="Input trace" body="Every allocation is linked to a lot and a destination input." /><Reason title="Constraint trace" body="Destination capacity and grade requirements are checked before allocation." /><Reason title="Value trace" body="Net value = sale price minus farmer-borne transport, storage, handling. Market fees typically buyer-borne." /><Reason title="Provenance trace" body="Price, capacity, transport, storage, handling, market fee provenance recorded per destination. Road distance is a derived estimate." /></div></section></div>;
 }
 
 function Detail({ label, value, detail }: { label: string; value: string; detail?: string }) {
