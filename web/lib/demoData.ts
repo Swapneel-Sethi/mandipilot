@@ -4,6 +4,8 @@ const demoPrice: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo s
 const demoCapacity: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic capacity for deterministic testing only." };
 const demoTransport: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic transport cost for deterministic testing only." };
 const demoStorage: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic storage cost for deterministic testing only." };
+const demoHandling: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic handling cost for deterministic testing only." };
+const demoMarketFee: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic market fee for deterministic testing only." };
 
 export const demoDestinations: Destination[] = [
   {
@@ -15,14 +17,19 @@ export const demoDestinations: Destination[] = [
     capacity_kg: 60000,
     transport_per_kg: 1.8,
     storage_per_kg: 0,
+    handling_per_kg: 0,
+    market_fee_per_kg: 0,
     payment_days: 1,
     minimum_grade: "C",
     price_source: demoPrice,
     capacity_source: demoCapacity,
     transport_source: demoTransport,
     storage_source: demoStorage,
+    handling_source: demoHandling,
+    market_fee_source: demoMarketFee,
     source_date: "",
-    distance_km: 0
+    distance_km: 0,
+    net_realization_per_kg: 26.7
   },
   {
     id: "pune-apmc",
@@ -33,14 +40,19 @@ export const demoDestinations: Destination[] = [
     capacity_kg: 7000,
     transport_per_kg: 3.6,
     storage_per_kg: 0.3,
+    handling_per_kg: 0,
+    market_fee_per_kg: 0,
     payment_days: 4,
     minimum_grade: "B",
     price_source: demoPrice,
     capacity_source: demoCapacity,
     transport_source: demoTransport,
     storage_source: demoStorage,
+    handling_source: demoHandling,
+    market_fee_source: demoMarketFee,
     source_date: "",
-    distance_km: 0
+    distance_km: 0,
+    net_realization_per_kg: 27.3
   },
   {
     id: "mumbai-institutional",
@@ -51,14 +63,19 @@ export const demoDestinations: Destination[] = [
     capacity_kg: 8000,
     transport_per_kg: 5.2,
     storage_per_kg: 0.2,
+    handling_per_kg: 0,
+    market_fee_per_kg: 0,
     payment_days: 7,
     minimum_grade: "A",
     price_source: demoPrice,
     capacity_source: demoCapacity,
     transport_source: demoTransport,
     storage_source: demoStorage,
+    handling_source: demoHandling,
+    market_fee_source: demoMarketFee,
     source_date: "",
-    distance_km: 0
+    distance_km: 0,
+    net_realization_per_kg: 28.7
   },
   {
     id: "ahmednagar-processor",
@@ -69,14 +86,19 @@ export const demoDestinations: Destination[] = [
     capacity_kg: 9000,
     transport_per_kg: 2.4,
     storage_per_kg: 0,
+    handling_per_kg: 0,
+    market_fee_per_kg: 0,
     payment_days: 2,
     minimum_grade: "B",
     price_source: demoPrice,
     capacity_source: demoCapacity,
     transport_source: demoTransport,
     storage_source: demoStorage,
+    handling_source: demoHandling,
+    market_fee_source: demoMarketFee,
     source_date: "",
-    distance_km: 0
+    distance_km: 0,
+    net_realization_per_kg: 27.4
   },
   {
     id: "sangli-buyer",
@@ -87,14 +109,19 @@ export const demoDestinations: Destination[] = [
     capacity_kg: 7000,
     transport_per_kg: 3.9,
     storage_per_kg: 0,
+    handling_per_kg: 0,
+    market_fee_per_kg: 0,
     payment_days: 3,
     minimum_grade: "C",
     price_source: demoPrice,
     capacity_source: demoCapacity,
     transport_source: demoTransport,
     storage_source: demoStorage,
+    handling_source: demoHandling,
+    market_fee_source: demoMarketFee,
     source_date: "",
-    distance_km: 0
+    distance_km: 0,
+    net_realization_per_kg: 26.7
   }
 ];
 

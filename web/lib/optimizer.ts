@@ -7,7 +7,8 @@ function destinationCanTakeLot(lot: Lot, destination: Destination): boolean {
 }
 
 function netPerKg(destination: Destination): number {
-  return destination.price_per_kg - destination.transport_per_kg - destination.storage_per_kg;
+  const handling = destination.handling_per_kg ?? 0;
+  return destination.price_per_kg - destination.transport_per_kg - destination.storage_per_kg - handling;
 }
 
 export function optimizeAllocation(lots: Lot[], destinations: Destination[]): OptimizationResult {
@@ -56,7 +57,8 @@ export function optimizeAllocation(lots: Lot[], destinations: Destination[]): Op
     const grossValue = quantity * edge.destination.price_per_kg;
     const transportCost = quantity * edge.destination.transport_per_kg;
     const storageCost = quantity * edge.destination.storage_per_kg;
-    const netValue = grossValue - transportCost - storageCost;
+    const handlingCost = quantity * (edge.destination.handling_per_kg ?? 0);
+    const netValue = grossValue - transportCost - storageCost - handlingCost;
     const confidence = Math.min(99, 91 + Math.round((gradeRank[edge.lot.grade] / 3) * 7));
 
     allocations.push({
@@ -71,7 +73,7 @@ export function optimizeAllocation(lots: Lot[], destinations: Destination[]): Op
       net_value: netValue,
       net_per_kg: edge.value,
       confidence,
-      reason: `Best verified net value after transport and storage for ${edge.lot.grade} grade within destination capacity.`
+      reason: `Best verified net value after transport, storage and handling for ${edge.lot.grade} grade within destination capacity.`
     });
 
     optimizedValue += netValue;
@@ -98,9 +100,10 @@ export function optimizeAllocation(lots: Lot[], destinations: Destination[]): Op
     assumptions: [
       "Lots are divisible for the prototype allocation model.",
       "Market and buyer values are treated as a snapshot for one decision run.",
-      "Transport and storage costs are supplied as per kilogram demo inputs.",
+      "Transport, storage and handling costs are supplied as per kilogram inputs (researched benchmarks in real mode).",
       "Quality is enforced through the minimum grade requirement.",
-      "Payment reliability and delivery time are displayed but not monetized yet."
+      "Payment reliability and delivery time are displayed but not monetized yet.",
+      "Market fees are typically buyer-borne and excluded from farmer net realization."
     ]
   };
 }
