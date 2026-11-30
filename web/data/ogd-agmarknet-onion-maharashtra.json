@@ -1,0 +1,28 @@
+{
+  "source": "Government of India OGD / AGMARKNET",
+  "publisher": "Ministry of Agriculture and Farmers Welfare, Department of Agriculture and Farmers Welfare",
+  "datasetTitle": "Current Daily Price of Various Commodities from Various Markets (Mandi)",
+  "sourceUrl": "https://www.data.gov.in/resource/variety-wise-daily-market-prices-data-commodity",
+  "apiUrl": "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070",
+  "resourceId": "9ef84268-d588-465a-a308-a864a43d0070",
+  "retrievedAt": "2026-11-30",
+  "datasetUpdatedAt": "2026-11-29T11:00:42Z",
+  "filter": {
+    "state": "Maharashtra",
+    "commodity": "Onion"
+  },
+  "records": [
+    { "state": "Maharashtra", "district": "Ahilyanagar", "market": "APMC Newasa ", "commodity": "Onion", "variety": "Unhali", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 1000, "max_price": 3400, "modal_price": 2100 },
+    { "state": "Maharashtra", "district": "Chattrapati Sambhajinagar", "market": "APMC Chattrapati Sambhajinagar ", "commodity": "Onion", "variety": "Other", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 300, "max_price": 3500, "modal_price": 1900 },
+    { "state": "Maharashtra", "district": "Pune", "market": "APMC Pune ", "commodity": "Onion", "variety": "Local", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 1000, "max_price": 3800, "modal_price": 2400 },
+    { "state": "Maharashtra", "district": "Pune", "market": "Pune(Khadiki) ", "commodity": "Onion", "variety": "Local", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 1200, "max_price": 3200, "modal_price": 2200 },
+    { "state": "Maharashtra", "district": "Pune", "market": "Pune(Moshi) ", "commodity": "Onion", "variety": "Local", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 1500, "max_price": 4000, "modal_price": 2750 },
+    { "state": "Maharashtra", "district": "Pune", "market": "Pune(Pimpri) ", "commodity": "Onion", "variety": "Local", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 3200, "max_price": 3200, "modal_price": 3200 },
+    { "state": "Maharashtra", "district": "Jalgaon", "market": "APMC Bhusaval ", "commodity": "Onion", "variety": "Red", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 2000, "max_price": 2500, "modal_price": 2200 },
+    { "state": "Maharashtra", "district": "Satara", "market": "APMC Satara ", "commodity": "Onion", "variety": "Other", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 2000, "max_price": 4500, "modal_price": 3200 },
+    { "state": "Maharashtra", "district": "Ahilyanagar", "market": "APMC Rahata ", "commodity": "Onion", "variety": "Other", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 1000, "max_price": 3800, "modal_price": 3200 },
+    { "state": "Maharashtra", "district": "Solapur", "market": "APMC Mangal Wedha ", "commodity": "Onion", "variety": "Local", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 300, "max_price": 3700, "modal_price": 2800 },
+    { "state": "Maharashtra", "district": "Pune", "market": "APMC Pune ", "commodity": "Onion", "variety": "Other", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 10, "max_price": 15, "modal_price": 12 },
+    { "state": "Maharashtra", "district": "Pune", "market": "Pune(Moshi) ", "commodity": "Onion", "variety": "Other", "grade": "Local", "arrival_date": "29/11/2026", "min_price": 15, "max_price": 15, "modal_price": 15 }
+  ]
+}
