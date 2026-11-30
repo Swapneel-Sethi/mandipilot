@@ -32,6 +32,7 @@ export type CostBreakdown = {
   storage: CostComponent;
   handling: CostComponent;
   market_fee: CostComponent;
+  cfs_handling?: CostComponent;
 };
 
 export type CostComponent = {

@@ -62,14 +62,26 @@ export const HANDLING_BENCHMARK = {
   loading_unloading_per_quintal: 19.84,
   weighing_per_quintal: 8.53,
   hamali_per_quintal: 9.50,
-  source: "Maharashtra onion marketing study - practical benchmarks for loading, weighing and hamali",
-  sourceUrl: "https://krishi.maharashtra.gov.in/1106/Onion-Marketing-Study-Practical-Benchmarks",
-  sourceDate: "2024",
+  source: "Production and marketing of summer onion in Bhandara district, Maharashtra state",
+  sourceUrl: "https://www.scinovex.com/articles/W4413023223",
+  sourceDate: "2025",
   commodity: "Onion",
-  location: "Maharashtra",
+  location: "Bhandara, Maharashtra",
   confidence: "MEDIUM" as const,
-  method: "Published study reported practical benchmarks for loading/unloading, weighing, and hamali charges",
-  note: "These are research estimates from the study. Charge treatment rules (farmer bears hamali/weighing; adati not recoverable) are from Maharashtra Marketing Directorate FAQ separately."
+  method: "Published study in International Journal of Agriculture and Food Science reporting practical marketing benchmarks for onion",
+  note: "Research estimate from published study. Not an official Nashik tariff. Charge treatment rules (farmer bears hamali/weighing; adati not recoverable) are from Maharashtra Marketing Directorate FAQ separately."
+};
+
+export const CFS_WAREHOUSE_HANDLING = {
+  per_kg: 2.39,
+  source: "Central Warehousing Corporation CFS Ambad Nashik revised storage tariff FY 2026-27",
+  sourceUrl: "https://cewacor.nic.in/Docs/REVISEDstorageTARIFFFY2627.pdf",
+  sourceDate: "2026-04-01",
+  commodity: "Onion",
+  location: "Nashik",
+  confidence: "HIGH" as const,
+  method: "Official CWC revised tariff for CFS handling charges including loading/unloading, stacking, weighing and documentation",
+  note: "CFS warehouse handling charge covers warehouse-specific services. Only apply when user selects CFS/warehouse storage. Do not automatically subtract from farmer realization."
 };
 
 export const CHARGE_TREATMENT = {
@@ -251,7 +263,7 @@ export function calculateHandlingCost(quantity_kg: number): CostComponent {
       source: HANDLING_BENCHMARK.source,
       sourceUrl: HANDLING_BENCHMARK.sourceUrl,
       sourceDate: HANDLING_BENCHMARK.sourceDate,
-      detail: `Loading/unloading ₹${HANDLING_BENCHMARK.loading_unloading_per_quintal}/qtl + Weighing ₹${HANDLING_BENCHMARK.weighing_per_quintal}/qtl + Hamali ₹${HANDLING_BENCHMARK.hamali_per_quintal}/qtl. Maharashtra onion marketing study benchmarks.`,
+      detail: `Loading/unloading ₹${HANDLING_BENCHMARK.loading_unloading_per_quintal}/qtl + Weighing ₹${HANDLING_BENCHMARK.weighing_per_quintal}/qtl + Hamali ₹${HANDLING_BENCHMARK.hamali_per_quintal}/qtl. Published study: Production and marketing of summer onion in Bhandara district.`,
       value: per_kg,
       unit: "₹/kg",
       commodity: HANDLING_BENCHMARK.commodity,
@@ -260,6 +272,31 @@ export function calculateHandlingCost(quantity_kg: number): CostComponent {
       method: HANDLING_BENCHMARK.method
     },
     calculation: `(${dec2.format(loading_unloading)} + ${dec2.format(weighing)} + ${dec2.format(hamali)}) ÷ ${sab.format(quantity_kg)} kg = ₹${dec2.format(per_kg)}/kg`,
+    borne_by: "FARMER"
+  };
+}
+
+export function calculateCFSHandlingCost(quantity_kg: number): CostComponent {
+  const per_kg = CFS_WAREHOUSE_HANDLING.per_kg;
+  const total = round(per_kg * quantity_kg, 2);
+  
+  return {
+    value_per_kg: per_kg,
+    total,
+    provenance: {
+      status: "VERIFIED_STATIC",
+      source: CFS_WAREHOUSE_HANDLING.source,
+      sourceUrl: CFS_WAREHOUSE_HANDLING.sourceUrl,
+      sourceDate: CFS_WAREHOUSE_HANDLING.sourceDate,
+      detail: `CWC CFS Ambad Nashik revised tariff FY 2026-27. CFS handling charge ₹${CFS_WAREHOUSE_HANDLING.per_kg}/kg covers loading/unloading, stacking, weighing, documentation. Only applies when CFS/warehouse storage is selected.`,
+      value: per_kg,
+      unit: "₹/kg",
+      commodity: CFS_WAREHOUSE_HANDLING.commodity,
+      location: CFS_WAREHOUSE_HANDLING.location,
+      confidence: CFS_WAREHOUSE_HANDLING.confidence,
+      method: CFS_WAREHOUSE_HANDLING.method
+    },
+    calculation: `CFS warehouse handling charge: ₹${dec2.format(per_kg)}/kg`,
     borne_by: "FARMER"
   };
 }
@@ -296,7 +333,8 @@ export function buildCostBreakdown(
   district: string,
   sale_price_per_kg: number,
   quantity_kg: number,
-  storage_months: number = 1
+  storage_months: number = 1,
+  include_cfs_handling: boolean = false
 ): CostBreakdown {
   const transportInputs = buildTransportInputs(origin, market, district);
   const transport = calculateTransportCost(transportInputs);
@@ -307,7 +345,7 @@ export function buildCostBreakdown(
   const farmer_borne_per_kg = transport.value_per_kg + storage.value_per_kg + handling.value_per_kg;
   const buyer_borne_per_kg = market_fee.value_per_kg;
   
-  return {
+  const result: CostBreakdown = {
     transport_per_kg: transport.value_per_kg,
     storage_per_kg: storage.value_per_kg,
     handling_per_kg: handling.value_per_kg,
@@ -317,6 +355,14 @@ export function buildCostBreakdown(
     handling,
     market_fee
   };
+  
+  if (include_cfs_handling) {
+    const cfs_handling = calculateCFSHandlingCost(quantity_kg);
+    result.cfs_handling = cfs_handling;
+    result.handling_per_kg += cfs_handling.value_per_kg;
+  }
+  
+  return result;
 }
 
 export function formatCostProvenance(prov: Provenance): string {
