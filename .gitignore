@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env
+.env.*
+engine/.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

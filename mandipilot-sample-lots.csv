@@ -1,0 +1,13 @@
+lot_id,farmer_name,crop,quantity_kg,grade,origin,current_destination_id
+LOT-001,Shinde Agro Group,Onion,4200,A,Nashik,nashik-mandi
+LOT-002,Patil Farmers FPO,Onion,6100,B,Nashik,nashik-mandi
+LOT-003,Jadhav Farms,Onion,3700,A,Nashik,nashik-mandi
+LOT-004,Kale FPO,Onion,5200,C,Nashik,nashik-mandi
+LOT-005,More Agro,Onion,4600,A,Nashik,nashik-mandi
+LOT-006,Gaikwad Collective,Onion,5800,B,Nashik,nashik-mandi
+LOT-007,Pawar Farms,Onion,3300,A,Nashik,nashik-mandi
+LOT-008,Deshmukh Agro,Onion,4900,B,Nashik,nashik-mandi
+LOT-009,Waghmare FPO,Onion,4100,C,Nashik,nashik-mandi
+LOT-010,Bhosale Farms,Onion,2900,A,Nashik,nashik-mandi
+LOT-011,Suryawanshi Group,Onion,3600,B,Nashik,nashik-mandi
+LOT-012,Thorat Agro,Onion,2800,C,Nashik,nashik-mandi
