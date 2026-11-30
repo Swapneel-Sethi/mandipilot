@@ -132,6 +132,7 @@ tbody tr:hover { background: rgba(255,255,255,0.018); }
 .detail { padding: 12px; background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 8px; }
 .detail-label { color: var(--ink-tertiary); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
 .detail-value { color: var(--ink); font-size: 12px; margin-top: 5px; word-break: break-word; }
+.detail-sub { margin-top: 2px; color: var(--ink-tertiary); font-size: 10px; line-height: 1.4; }
 
 .source-banner { margin-top: 18px; padding: 15px 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; border: 1px solid var(--hairline); background: var(--surface-2); border-radius: 10px; }
 .source-title { margin-top: 5px; color: var(--ink); font-size: 13px; font-weight: 500; }

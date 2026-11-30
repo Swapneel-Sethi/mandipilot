@@ -1,4 +1,9 @@
-import { Destination, Lot } from "./types";
+import { Destination, Lot, Provenance } from "./types";
+
+const demoPrice: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic buyer price for deterministic testing only." };
+const demoCapacity: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic capacity for deterministic testing only." };
+const demoTransport: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic transport cost for deterministic testing only." };
+const demoStorage: Provenance = { status: "DEMO_SYNTHETIC", source: "Seeded demo scenario", detail: "Synthetic storage cost for deterministic testing only." };
 
 export const demoDestinations: Destination[] = [
   {
@@ -11,7 +16,13 @@ export const demoDestinations: Destination[] = [
     transport_per_kg: 1.8,
     storage_per_kg: 0,
     payment_days: 1,
-    minimum_grade: "C"
+    minimum_grade: "C",
+    price_source: demoPrice,
+    capacity_source: demoCapacity,
+    transport_source: demoTransport,
+    storage_source: demoStorage,
+    source_date: "",
+    distance_km: 0
   },
   {
     id: "pune-apmc",
@@ -23,7 +34,13 @@ export const demoDestinations: Destination[] = [
     transport_per_kg: 3.6,
     storage_per_kg: 0.3,
     payment_days: 4,
-    minimum_grade: "B"
+    minimum_grade: "B",
+    price_source: demoPrice,
+    capacity_source: demoCapacity,
+    transport_source: demoTransport,
+    storage_source: demoStorage,
+    source_date: "",
+    distance_km: 0
   },
   {
     id: "mumbai-institutional",
@@ -35,7 +52,13 @@ export const demoDestinations: Destination[] = [
     transport_per_kg: 5.2,
     storage_per_kg: 0.2,
     payment_days: 7,
-    minimum_grade: "A"
+    minimum_grade: "A",
+    price_source: demoPrice,
+    capacity_source: demoCapacity,
+    transport_source: demoTransport,
+    storage_source: demoStorage,
+    source_date: "",
+    distance_km: 0
   },
   {
     id: "ahmednagar-processor",
@@ -47,7 +70,13 @@ export const demoDestinations: Destination[] = [
     transport_per_kg: 2.4,
     storage_per_kg: 0,
     payment_days: 2,
-    minimum_grade: "B"
+    minimum_grade: "B",
+    price_source: demoPrice,
+    capacity_source: demoCapacity,
+    transport_source: demoTransport,
+    storage_source: demoStorage,
+    source_date: "",
+    distance_km: 0
   },
   {
     id: "sangli-buyer",
@@ -59,7 +88,13 @@ export const demoDestinations: Destination[] = [
     transport_per_kg: 3.9,
     storage_per_kg: 0,
     payment_days: 3,
-    minimum_grade: "C"
+    minimum_grade: "C",
+    price_source: demoPrice,
+    capacity_source: demoCapacity,
+    transport_source: demoTransport,
+    storage_source: demoStorage,
+    source_date: "",
+    distance_km: 0
   }
 ];
 

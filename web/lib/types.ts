@@ -1,5 +1,13 @@
 export type Grade = "A" | "B" | "C";
 
+export type ProvenanceStatus = "LIVE" | "USER_PROVIDED" | "VERIFIED_STATIC" | "DEMO_SYNTHETIC";
+
+export type Provenance = {
+  status: ProvenanceStatus;
+  source: string;
+  detail: string;
+};
+
 export type Lot = {
   lot_id: string;
   farmer_name: string;
@@ -21,6 +29,12 @@ export type Destination = {
   storage_per_kg: number;
   payment_days: number;
   minimum_grade: Grade;
+  price_source: Provenance;
+  capacity_source: Provenance;
+  transport_source: Provenance;
+  storage_source: Provenance;
+  source_date: string;
+  distance_km: number;
 };
 
 export type Allocation = {

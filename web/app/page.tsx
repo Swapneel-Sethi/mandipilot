@@ -1,18 +1,45 @@
 "use client";
 
-import { ChangeEvent, ReactNode, useMemo, useState } from "react";
+import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { demoDestinations, demoLots } from "../lib/demoData";
 import { buildAllocationCsv, parseLotsCsv } from "../lib/csv";
 import { optimizeAllocation } from "../lib/optimizer";
-import { Destination, Lot, OptimizationResult } from "../lib/types";
+import {
+  adaptLotsToDestinations,
+  buildMarketDestinations,
+  formatSourceDate,
+  getStaticMarketData,
+  MarketDataSnapshot,
+  provenanceLabel,
+  provenanceTone
+} from "../lib/marketData";
+import { Destination, Lot, OptimizationResult, Provenance } from "../lib/types";
 
 const tabs = ["Overview", "Lots", "Markets", "Optimizer", "Allocation", "Audit"] as const;
 type Tab = (typeof tabs)[number];
+type Mode = "real" | "demo";
 
 type ViewState = {
   lots: Lot[];
   destinations: Destination[];
   result: OptimizationResult | null;
+  inventorySource: Provenance;
+};
+
+const initialMarketData = getStaticMarketData();
+const initialDestinations = buildMarketDestinations(initialMarketData);
+const initialLots = adaptLotsToDestinations(demoLots, initialDestinations);
+
+const demoInventory: Provenance = {
+  status: "DEMO_SYNTHETIC",
+  source: "Seeded demo lots",
+  detail: "Synthetic farmer names, quantities and origins for deterministic testing only."
+};
+
+const userInventory: Provenance = {
+  status: "USER_PROVIDED",
+  source: "CSV upload",
+  detail: "Farmer lots supplied by the FPO through farmer_lots.csv."
 };
 
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
@@ -48,6 +75,10 @@ function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "ne
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
+function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
+  return <Badge tone={provenanceTone[provenance.status]}>{provenanceLabel[provenance.status]}</Badge>;
+}
+
 function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone?: "positive" | "neutral" | "accent" }) {
   return (
     <div className="metric-card">
@@ -73,11 +104,36 @@ function SectionHeader({ eyebrow, title, description, action }: { eyebrow: strin
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("Overview");
-  const [state, setState] = useState<ViewState>({ lots: demoLots, destinations: demoDestinations, result: null });
+  const [mode, setMode] = useState<Mode>("real");
+  const [marketData, setMarketData] = useState<MarketDataSnapshot>(initialMarketData);
+  const [state, setState] = useState<ViewState>({ lots: initialLots, destinations: initialDestinations, result: null, inventorySource: demoInventory });
   const [running, setRunning] = useState(false);
   const [selectedLot, setSelectedLot] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [lastOptimizedAt, setLastOptimizedAt] = useState<Date | null>(null);
+  const modeRef = useRef<Mode>("real");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/market-data", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Market data unavailable"))))
+      .then((data: MarketDataSnapshot) => {
+        if (cancelled) return;
+        setMarketData(data);
+        if (modeRef.current !== "real") return;
+        const destinations = buildMarketDestinations(data);
+        setState((current) => ({ ...current, destinations, lots: adaptLotsToDestinations(current.lots, destinations), result: null }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function changeMode(next: Mode) {
+    modeRef.current = next;
+    setMode(next);
+  }
 
   const totalInventory = useMemo(() => state.lots.reduce((sum, lot) => sum + lot.quantity_kg, 0), [state.lots]);
   const currentValue = useMemo(() => state.lots.reduce((sum, lot) => {
@@ -111,10 +167,20 @@ export default function Home() {
   }
 
   function loadDemo() {
-    setState({ lots: demoLots, destinations: demoDestinations, result: null });
+    changeMode("demo");
+    setState({ lots: demoLots, destinations: demoDestinations, result: null, inventorySource: demoInventory });
     setSelectedLot(null);
     setTab("Overview");
     setToast("Demo scenario loaded");
+    window.setTimeout(() => setToast(null), 1800);
+  }
+
+  function useRealMarket() {
+    changeMode("real");
+    const destinations = buildMarketDestinations(marketData);
+    setState((current) => ({ ...current, destinations, lots: adaptLotsToDestinations(current.lots, destinations), result: null }));
+    setTab("Markets");
+    setToast("Real market data active");
     window.setTimeout(() => setToast(null), 1800);
   }
 
@@ -124,7 +190,7 @@ export default function Home() {
     if (!file) return;
     try {
       const parsed = parseLotsCsv(await file.text());
-      setState((current) => ({ ...current, lots: parsed, result: null }));
+      setState((current) => ({ ...current, lots: adaptLotsToDestinations(parsed, current.destinations), result: null, inventorySource: userInventory }));
       setToast(`${parsed.length} lots imported`);
     } catch (error) {
       setToast(error instanceof Error ? error.message : "Import failed");
@@ -172,8 +238,8 @@ export default function Home() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="data-status"><span className="status-dot" /> Demo data loaded</div>
-          <div className="source-note">Market values are synthetic local demo inputs.</div>
+          <div className="data-status"><span className={`status-dot ${mode === "demo" ? "warning" : ""}`} /> {mode === "demo" ? "Demo data loaded" : marketData.status === "LIVE" ? "Live government data" : "Verified government snapshot"}</div>
+          <div className="source-note">{mode === "demo" ? "Synthetic local inputs for deterministic testing." : `OGD / AGMARKNET · Source date ${formatSourceDate(marketData.sourceDate)}`}</div>
         </div>
       </aside>
 
@@ -181,7 +247,7 @@ export default function Home() {
         <header className="topbar">
           <div>
             <div className="topbar-title">Market allocation</div>
-            <div className="topbar-meta">Nashik FPO · Onion · 12 lots</div>
+            <div className="topbar-meta">Nashik FPO · Onion · {state.lots.length} lots · {mode === "demo" ? "Demo mode" : "Real market mode"}</div>
           </div>
           <div className="topbar-actions">
             <label className="button secondary">
@@ -197,16 +263,17 @@ export default function Home() {
 
         <div className="content">
           <div className="context-row">
-            <Badge tone="accent">Optimization workspace</Badge>
-            <span className="muted">Capacity constrained allocation with explainable decisions</span>
+            <Badge tone={mode === "demo" ? "warning" : "accent"}>{mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"}</Badge>
+            <span className="muted">{mode === "demo" ? "Synthetic values used for deterministic testing only." : `Government market data loaded from OGD / AGMARKNET · Source date ${formatSourceDate(marketData.sourceDate)}`}</span>
+            {mode === "demo" && <button className="button secondary" onClick={useRealMarket}>Use real market data</button>}
           </div>
 
           {tab === "Overview" && <Overview state={state} totalInventory={totalInventory} currentValue={currentValue} onOptimize={runOptimization} running={running} />}
-          {tab === "Lots" && <LotsView lots={state.lots} onSelect={setSelectedLot} selected={selectedLot} />}
-          {tab === "Markets" && <MarketsView destinations={state.destinations} />}
-          {tab === "Optimizer" && <OptimizerView result={state.result} lots={state.lots} running={running} onOptimize={runOptimization} />}
-          {tab === "Allocation" && <AllocationView result={state.result} onExport={exportAllocation} />}
-          {tab === "Audit" && <AuditView result={state.result} lots={state.lots} destinations={state.destinations} lastOptimizedAt={lastOptimizedAt} />}
+          {tab === "Lots" && <LotsView lots={state.lots} onSelect={setSelectedLot} selected={selectedLot} inventorySource={state.inventorySource} />}
+          {tab === "Markets" && <MarketsView destinations={state.destinations} marketData={marketData} mode={mode} />}
+          {tab === "Optimizer" && <OptimizerView result={state.result} lots={state.lots} destinations={state.destinations} running={running} onOptimize={runOptimization} mode={mode} marketData={marketData} />}
+          {tab === "Allocation" && <AllocationView result={state.result} destinations={state.destinations} onExport={exportAllocation} />}
+          {tab === "Audit" && <AuditView result={state.result} lots={state.lots} destinations={state.destinations} lastOptimizedAt={lastOptimizedAt} mode={mode} marketData={marketData} inventorySource={state.inventorySource} />}
         </div>
 
         {toast && <div className="toast"><span className="toast-dot" /><span>{toast}</span></div>}
@@ -219,7 +286,7 @@ function Overview({ state, totalInventory, currentValue, onOptimize, running }: 
   const result = state.result;
   return (
     <div className="page-stack">
-      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares live style market inputs, lot constraints and destination economics to maximize total net realization." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="optimize" /> {running ? "Running" : "Run optimizer"}</button>} />
+      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares market prices, lot constraints and destination economics to maximize total net realization." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="optimize" /> {running ? "Running" : "Run optimizer"}</button>} />
 
       <div className="metric-grid">
         <Metric label="Total inventory" value={`${number.format(totalInventory)} kg`} detail={`${state.lots.length} farmer lots`} />
@@ -273,8 +340,8 @@ function Comparison({ result }: { result: OptimizationResult }) {
   return <div className="comparison"><div className="compare-row"><div className="compare-label">Current plan</div><div className="compare-track"><div className="compare-fill baseline" style={{ width: `${baselineWidth}%` }} /></div><div className="compare-value">{money.format(result.baseline_value)}</div></div><div className="compare-row"><div className="compare-label">MandiPilot</div><div className="compare-track"><div className="compare-fill optimized" style={{ width: `${optimizedWidth}%` }} /></div><div className="compare-value strong">{money.format(result.optimized_value)}</div></div><div className="compare-highlight"><span className="big-number">+{money.format(result.uplift_value)}</span><span>additional net realization in this scenario</span></div></div>;
 }
 
-function LotsView({ lots, onSelect, selected }: { lots: Lot[]; onSelect: (id: string) => void; selected: string | null }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Inventory" title="Farmer lots" description="Every lot becomes a structured decision unit. Import a CSV or use the seeded scenario." /><section className="panel-card"><div className="table-wrap"><table><thead><tr><th>Lot</th><th>Farmer</th><th>Crop</th><th>Qty</th><th>Grade</th><th>Origin</th><th>Current destination</th></tr></thead><tbody>{lots.map((lot) => <tr key={lot.lot_id} className={selected === lot.lot_id ? "selected-row" : ""} onClick={() => onSelect(lot.lot_id)}><td className="mono">{lot.lot_id}</td><td>{lot.farmer_name}</td><td>{lot.crop}</td><td>{number.format(lot.quantity_kg)} kg</td><td><Badge tone={lot.grade === "A" ? "success" : "neutral"}>Grade {lot.grade}</Badge></td><td>{lot.origin}</td><td>{lot.current_destination_id}</td></tr>)}</tbody></table></div></section>{selected && <SelectedLot lots={lots} id={selected} />}</div>;
+function LotsView({ lots, onSelect, selected, inventorySource }: { lots: Lot[]; onSelect: (id: string) => void; selected: string | null; inventorySource: Provenance }) {
+  return <div className="page-stack"><SectionHeader eyebrow="Inventory" title="Farmer lots" description={`Every lot becomes a structured decision unit. Inventory source: ${provenanceLabel[inventorySource.status]}. Import a CSV or use the seeded scenario.`} /><section className="panel-card"><div className="table-wrap"><table><thead><tr><th>Lot</th><th>Farmer</th><th>Crop</th><th>Qty</th><th>Grade</th><th>Origin</th><th>Current destination</th></tr></thead><tbody>{lots.map((lot) => <tr key={lot.lot_id} className={selected === lot.lot_id ? "selected-row" : ""} onClick={() => onSelect(lot.lot_id)}><td className="mono">{lot.lot_id}</td><td>{lot.farmer_name}</td><td>{lot.crop}</td><td>{number.format(lot.quantity_kg)} kg</td><td><Badge tone={lot.grade === "A" ? "success" : "neutral"}>Grade {lot.grade}</Badge></td><td>{lot.origin}</td><td>{lot.current_destination_id}</td></tr>)}</tbody></table></div></section>{selected && <SelectedLot lots={lots} id={selected} />}</div>;
 }
 
 function SelectedLot({ lots, id }: { lots: Lot[]; id: string }) {
@@ -283,26 +350,27 @@ function SelectedLot({ lots, id }: { lots: Lot[]; id: string }) {
   return <section className="panel-card detail-card"><SectionHeader eyebrow="Selected lot" title={lot.lot_id} description={`${lot.farmer_name} · ${number.format(lot.quantity_kg)} kg · Grade ${lot.grade}`} /><div className="detail-grid"><Detail label="Crop" value={lot.crop} /><Detail label="Origin" value={lot.origin} /><Detail label="Current plan" value={lot.current_destination_id} /><Detail label="Quality" value={`Grade ${lot.grade}`} /></div></section>;
 }
 
-function MarketsView({ destinations }: { destinations: Destination[] }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Market inputs" title="Markets and buyers" description="Each destination carries the constraints the optimizer must respect." /><section className="panel-card"><div className="table-wrap"><table><thead><tr><th>Destination</th><th>Type</th><th>Price</th><th>Capacity</th><th>Transport</th><th>Storage</th><th>Min grade</th><th>Net / kg</th></tr></thead><tbody>{destinations.map((destination) => <tr key={destination.id}><td><div className="primary-cell">{destination.name}</div><div className="sub-cell">{destination.location}</div></td><td><Badge>{destination.type}</Badge></td><td className="money">₹{destination.price_per_kg.toFixed(2)}</td><td>{number.format(destination.capacity_kg)} kg</td><td>₹{destination.transport_per_kg.toFixed(2)}</td><td>₹{destination.storage_per_kg.toFixed(2)}</td><td><Badge tone={destination.minimum_grade === "A" ? "warning" : "neutral"}>Grade {destination.minimum_grade}+</Badge></td><td className="money strong">₹{(destination.price_per_kg - destination.transport_per_kg - destination.storage_per_kg).toFixed(2)}</td></tr>)}</tbody></table></div><div className="source-banner"><div><div className="eyebrow">Data source status</div><div className="source-title">Seeded demo snapshot</div><div className="source-copy">These values are synthetic local inputs. Before judging, replace them with a dated Open Government Data export or another verified market source.</div></div><Badge tone="warning">Not live</Badge></div></section></div>;
+function MarketsView({ destinations, marketData, mode }: { destinations: Destination[]; marketData: MarketDataSnapshot; mode: Mode }) {
+  return <div className="page-stack"><SectionHeader eyebrow="Market inputs" title="Markets and buyers" description="Each destination carries the constraints the optimizer must respect." action={mode === "demo" && <button className="button secondary" onClick={() => {}} disabled />} /><section className="panel-card"><div className="table-wrap"><table><thead><tr><th>Destination</th><th>Type</th><th>Price</th><th>Capacity</th><th>Transport</th><th>Storage</th><th>Min grade</th><th>Net / kg</th><th>Price status</th><th>Capacity status</th><th>Transport status</th><th>Storage status</th></tr></thead><tbody>{destinations.map((destination) => <tr key={destination.id}><td><div className="primary-cell">{destination.name}</div><div className="sub-cell">{destination.location}</div></td><td><Badge>{destination.type}</Badge></td><td className="money">₹{destination.price_per_kg.toFixed(2)}</td><td>{number.format(destination.capacity_kg)} kg</td><td>₹{destination.transport_per_kg.toFixed(2)}</td><td>₹{destination.storage_per_kg.toFixed(2)}</td><td><Badge tone={destination.minimum_grade === "A" ? "warning" : "neutral"}>Grade {destination.minimum_grade}+</Badge></td><td className="money strong">₹{(destination.price_per_kg - destination.transport_per_kg - destination.storage_per_kg).toFixed(2)}</td><td><ProvenanceBadge provenance={destination.price_source} /></td><td><ProvenanceBadge provenance={destination.capacity_source} /></td><td><ProvenanceBadge provenance={destination.transport_source} /></td><td><ProvenanceBadge provenance={destination.storage_source} /></td></tr>)}</tbody></table></div><div className="source-banner"><div><div className="eyebrow">Data source status</div><div className="source-title">{mode === "demo" ? "Seeded demo snapshot" : `${marketData.source} · ${marketData.datasetTitle}`}</div><div className="source-copy">{mode === "demo" ? "These values are synthetic local inputs. Before judging, replace them with a dated Open Government Data export or another verified market source." : `Source date: ${formatSourceDate(marketData.sourceDate)}. Retrieved: ${formatSourceDate(marketData.retrievedAt)}. ${marketData.fallbackReason ?? "LIVE data from Government of India OGD."}`}</div></div><Badge tone={marketData.status === "LIVE" ? "success" : "neutral"}>{marketData.status}</Badge></div></section></div>;
 }
 
-function OptimizerView({ result, lots, running, onOptimize }: { result: OptimizationResult | null; lots: Lot[]; running: boolean; onOptimize: () => void }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Optimizer" title="Allocation engine" description="Capacity constrained optimization with deterministic net value scoring." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> {running ? "Running" : "Run optimizer"}</button>} />{!result ? <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="optimize" /></div><h3>No decision run yet</h3><p>Run the demo to turn {lots.length} lots into an explainable allocation.</p></div> : <><div className="metric-grid"><Metric label="Optimized value" value={money.format(result.optimized_value)} detail={`${result.uplift_percent.toFixed(1)}% above current`} tone="accent" /><Metric label="Uplift" value={`+${money.format(result.uplift_value)}`} detail="Additional net realization" tone="positive" /><Metric label="Transport change" value={`${result.transport_saving_percent.toFixed(1)}%`} detail="Relative to current plan" /><Metric label="Unresolved" value={`${number.format(result.unresolved_quantity_kg)} kg`} detail="Capacity or quality conflict" /></div><section className="panel-card"><SectionHeader eyebrow="Allocation result" title="What the engine decided" /><AllocationTable result={result} /></section></>}</div>;
+function OptimizerView({ result, lots, destinations, running, onOptimize, mode, marketData }: { result: OptimizationResult | null; lots: Lot[]; destinations: Destination[]; running: boolean; onOptimize: () => void; mode: Mode; marketData: MarketDataSnapshot }) {
+  return <div className="page-stack"><SectionHeader eyebrow="Optimizer" title="Allocation engine" description="Capacity constrained optimization with deterministic net value scoring." action={<button className="button primary" onClick={onOptimize} disabled={running}><Icon name="spark" /> {running ? "Running" : "Run optimizer"}</button>} />{!result ? <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="optimize" /></div><h3>No decision run yet</h3><p>Run the optimizer to turn {lots.length} lots into an explainable allocation.</p></div> : <><div className="metric-grid"><Metric label="Optimized value" value={money.format(result.optimized_value)} detail={`${result.uplift_percent.toFixed(1)}% above current`} tone="accent" /><Metric label="Uplift" value={`+${money.format(result.uplift_value)}`} detail="Additional net realization" tone="positive" /><Metric label="Transport change" value={`${result.transport_saving_percent.toFixed(1)}%`} detail="Relative to current plan" /><Metric label="Unresolved" value={`${number.format(result.unresolved_quantity_kg)} kg`} detail="Capacity or quality conflict" /></div><section className="panel-card"><SectionHeader eyebrow="Allocation result" title="What the engine decided" /><AllocationTable result={result} /></section><section className="panel-card"><SectionHeader eyebrow="Run context" title="Data provenance for this optimization" /><div className="detail-grid"><Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} /><Detail label="Market source" value={marketData.source} /><Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} /><Detail label="Market data status" value={marketData.status} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total capacity" value={`${number.format(destinations.reduce((sum, d) => sum + d.capacity_kg, 0))} kg`} /></div></section></>}</div>;
 }
 
-function AllocationView({ result, onExport }: { result: OptimizationResult | null; onExport: () => void }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Allocation ledger" title="Recommended destinations" description="A row level output that the FPO can review, export and act on." action={<button className="button secondary" onClick={onExport} disabled={!result}><Icon name="download" /> Export CSV</button>} />{result ? <section className="panel-card"><AllocationTable result={result} detailed /></section> : <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="allocation" /></div><h3>Allocation appears here after optimization</h3><p>Run the optimizer to generate the recommendation ledger.</p></div>}</div>;
+function AllocationView({ result, destinations, onExport }: { result: OptimizationResult | null; destinations: Destination[]; onExport: () => void }) {
+  return <div className="page-stack"><SectionHeader eyebrow="Allocation ledger" title="Recommended destinations" description="A row level output that the FPO can review, export and act on." action={<button className="button secondary" onClick={onExport} disabled={!result}><Icon name="download" /> Export CSV</button>} />{result ? <section className="panel-card"><AllocationTable result={result} destinations={destinations} detailed /></section> : <div className="panel-card empty-state tall"><div className="empty-icon"><Icon name="allocation" /></div><h3>Allocation appears here after optimization</h3><p>Run the optimizer to generate the recommendation ledger.</p></div>}</div>;
 }
 
-function AllocationTable({ result, detailed = false }: { result: OptimizationResult; detailed?: boolean }) {
-  return <div className="table-wrap"><table><thead><tr><th>Lot</th><th>Farmer</th><th>Destination</th><th>Qty</th><th>Net / kg</th><th>Net value</th>{detailed && <th>Confidence</th>}</tr></thead><tbody>{result.allocations.map((row, index) => <tr key={`${row.lot_id}-${row.destination_id}-${index}`}><td className="mono">{row.lot_id}</td><td>{row.farmer_name}</td><td><div className="primary-cell">{row.destination_name}</div><div className="sub-cell">{row.reason}</div></td><td>{number.format(row.quantity_kg)} kg</td><td className="money">₹{decimals.format(row.net_per_kg)}</td><td className="money strong">{money.format(row.net_value)}</td>{detailed && <td><Badge tone="success">{row.confidence}%</Badge></td>}</tr>)}</tbody></table></div>;
+function AllocationTable({ result, destinations, detailed = false }: { result: OptimizationResult; destinations?: Destination[]; detailed?: boolean }) {
+  const destMap = new Map(destinations?.map((d) => [d.id, d]) ?? []);
+  return <div className="table-wrap"><table><thead><tr><th>Lot</th><th>Farmer</th><th>Destination</th><th>Qty</th><th>Net / kg</th><th>Net value</th>{detailed && <th>Confidence</th>}{detailed && <th>Price src</th>}{detailed && <th>Cap src</th>}{detailed && <th>Trans src</th>}{detailed && <th>Stor src</th>}</tr></thead><tbody>{result.allocations.map((row, index) => { const dest = destMap.get(row.destination_id); return <tr key={`${row.lot_id}-${row.destination_id}-${index}`}><td className="mono">{row.lot_id}</td><td>{row.farmer_name}</td><td><div className="primary-cell">{row.destination_name}</div><div className="sub-cell">{row.reason}</div></td><td>{number.format(row.quantity_kg)} kg</td><td className="money">₹{decimals.format(row.net_per_kg)}</td><td className="money strong">{money.format(row.net_value)}</td>{detailed && <td><Badge tone="success">{row.confidence}%</Badge></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.price_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.capacity_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.transport_source} /></td>}{detailed && dest && <td><ProvenanceBadge provenance={dest.storage_source} /></td>}</tr>; })}</tbody></table></div>;
 }
 
-function AuditView({ result, lots, destinations, lastOptimizedAt }: { result: OptimizationResult | null; lots: Lot[]; destinations: Destination[]; lastOptimizedAt: Date | null }) {
-  return <div className="page-stack"><SectionHeader eyebrow="Audit trail" title="Inputs, assumptions and model state" description="This view is designed so a judge can inspect what the engine actually used." /><div className="two-col"><section className="panel-card"><SectionHeader eyebrow="Run state" title="Scenario evidence" /><div className="detail-grid"><Detail label="Lots" value={String(lots.length)} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total inventory" value={`${number.format(lots.reduce((sum, lot) => sum + lot.quantity_kg, 0))} kg`} /><Detail label="Optimization status" value={result ? "Completed" : "Not run"} /><Detail label="Last optimization" value={lastOptimizedAt ? formatTimestamp(lastOptimizedAt) : "Not run"} /></div><div className="source-banner"><div><div className="eyebrow">Market source</div><div className="source-title">Synthetic demo inputs</div><div className="source-copy">The demo intentionally does not present synthetic values as live government data.</div></div><Badge tone="warning">Needs live source before judging</Badge></div></section><section className="panel-card"><SectionHeader eyebrow="Model assumptions" title="What the optimizer assumes" />{result ? <div className="assumptions">{result.assumptions.map((item, index) => <div className="assumption" key={index}><span className="check"><Icon name="check" /></span><span>{item}</span></div>)}</div> : <div className="empty-state compact"><p>Run an optimization to inspect the active assumptions.</p></div>}</section></div><section className="panel-card"><SectionHeader eyebrow="Provenance" title="Why the result is explainable" /><div className="reason-grid"><Reason title="Input trace" body="Every allocation is linked to a lot and a destination input." /><Reason title="Constraint trace" body="Destination capacity and grade requirements are checked before allocation." /><Reason title="Value trace" body="Net value is sale price minus transport and storage inputs." /><Reason title="Decision trace" body="The engine records a plain language reason with every allocation row." /></div></section></div>;
+function AuditView({ result, lots, destinations, lastOptimizedAt, mode, marketData, inventorySource }: { result: OptimizationResult | null; lots: Lot[]; destinations: Destination[]; lastOptimizedAt: Date | null; mode: Mode; marketData: MarketDataSnapshot; inventorySource: Provenance }) {
+  return <div className="page-stack"><SectionHeader eyebrow="Audit trail" title="Inputs, assumptions and model state" description="This view is designed so a judge can inspect what the engine actually used." /><div className="two-col"><section className="panel-card"><SectionHeader eyebrow="Run state" title="Scenario evidence" /><div className="detail-grid"><Detail label="Mode" value={mode === "demo" ? "DEMO MODE" : "REAL MARKET MODE"} /><Detail label="Lots" value={String(lots.length)} /><Detail label="Destinations" value={String(destinations.length)} /><Detail label="Total inventory" value={`${number.format(lots.reduce((sum, lot) => sum + lot.quantity_kg, 0))} kg`} /><Detail label="Optimization status" value={result ? "Completed" : "Not run"} /><Detail label="Last optimization" value={lastOptimizedAt ? formatTimestamp(lastOptimizedAt) : "Not run"} /></div><div className="source-banner"><div><div className="eyebrow">Market source</div><div className="source-title">{mode === "demo" ? "Seeded demo snapshot" : `${marketData.source} · ${marketData.datasetTitle}`}</div><div className="source-copy">{mode === "demo" ? "The demo intentionally does not present synthetic values as live government data." : `Source date: ${formatSourceDate(marketData.sourceDate)}. Retrieved: ${formatSourceDate(marketData.retrievedAt)}. ${marketData.fallbackReason ?? "LIVE data from Government of India OGD."}`}</div></div><Badge tone={mode === "demo" ? "warning" : marketData.status === "LIVE" ? "success" : "neutral"}>{mode === "demo" ? "DEMO SYNTHETIC" : marketData.status}</Badge></div></section><section className="panel-card"><SectionHeader eyebrow="Data provenance" title="Source of every input" /><div className="detail-grid"><Detail label="Inventory source" value={provenanceLabel[inventorySource.status]} detail={inventorySource.detail} /><Detail label="Market source" value={provenanceLabel[marketData.status]} detail={marketData.source} /><Detail label="Market source date" value={formatSourceDate(marketData.sourceDate)} /><Detail label="Market dataset" value={marketData.datasetTitle} /><Detail label="Transport source" value={destinations[0] ? provenanceLabel[destinations[0].transport_source.status] : "N/A"} detail={destinations[0]?.transport_source.detail} /><Detail label="Storage source" value={destinations[0] ? provenanceLabel[destinations[0].storage_source.status] : "N/A"} detail={destinations[0]?.storage_source.detail} /><Detail label="Capacity source" value={destinations[0] ? provenanceLabel[destinations[0].capacity_source.status] : "N/A"} detail={destinations[0]?.capacity_source.detail} /><Detail label="Destination type" value={destinations.length > 0 ? [...new Set(destinations.map((d) => d.type))].join(", ") : "N/A"} /></div></section></div><section className="panel-card"><SectionHeader eyebrow="Model assumptions" title="What the optimizer assumes" />{result ? <div className="assumptions">{result.assumptions.map((item, index) => <div className="assumption" key={index}><span className="check"><Icon name="check" /></span><span>{item}</span></div>)}</div> : <div className="empty-state compact"><p>Run an optimization to inspect the active assumptions.</p></div>}</section><section className="panel-card"><SectionHeader eyebrow="Provenance" title="Why the result is explainable" /><div className="reason-grid"><Reason title="Input trace" body="Every allocation is linked to a lot and a destination input." /><Reason title="Constraint trace" body="Destination capacity and grade requirements are checked before allocation." /><Reason title="Value trace" body="Net value is sale price minus transport and storage. Each component is shown in the allocation table." /><Reason title="Provenance trace" body="Price, capacity, transport and storage provenance are recorded per destination." /></div></section></div>;
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return <div className="detail"><div className="detail-label">{label}</div><div className="detail-value">{value}</div></div>;
+function Detail({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return <div className="detail"><div className="detail-label">{label}</div><div className="detail-value">{value}{detail && <div className="detail-sub">{detail}</div>}</div></div>;
 }
