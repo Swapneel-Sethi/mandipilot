@@ -291,7 +291,7 @@ function Overview({ state, totalInventory, currentValue, onOptimize, running }: 
   const result = state.result;
   return (
     <div className="page-stack">
-      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares market prices, lot constraints and destination economics to maximize total net realization." action={<button className="button primary" onClick={onOptimize} disabled={running}><img src="/truck.png" alt="Optimize" className="button-icon" /> {running ? "Running" : "Run optimizer"}</button>} />
+      <SectionHeader eyebrow="Overview" title="Turn market noise into a selling decision." description="MandiPilot compares market prices, lot constraints and destination economics to maximize total net realization." />
 
       <div className="metric-grid">
         <Metric label="Total inventory" value={`${number.format(totalInventory)} kg`} detail={`${state.lots.length} farmer lots`} />
@@ -313,7 +313,7 @@ function Overview({ state, totalInventory, currentValue, onOptimize, running }: 
 
         <section className="panel-card">
           <SectionHeader eyebrow="Decision surface" title="Current vs optimized" />
-          {result ? <Comparison result={result} /> : <div className="empty-state"><div className="empty-icon"><img src="/truck.png" alt="Optimize" className="empty-icon-img" /></div><h3>Run the optimizer</h3><p>The seeded scenario is ready. The first run creates a full allocation ledger and explanation trail.</p><button className="button primary" onClick={onOptimize} disabled={running}><img src="/truck.png" alt="Optimize" className="button-icon" /> Optimize now</button></div>}
+          {result ? <Comparison result={result} /> : <div className="empty-state"><div className="empty-icon"><img src="/truck.png" alt="Optimize" className="empty-icon-img" /></div><h3>Run the optimizer</h3><p>The seeded scenario is ready. Run the optimizer from the topbar to compare the current allocation with the optimized plan.</p></div>}
         </section>
       </div>
 
