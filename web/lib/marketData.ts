@@ -55,6 +55,17 @@ export type MarketDataSnapshot = {
   records: MarketQuote[];
   excluded: ExcludedQuote[];
   fallbackReason?: string;
+  refresh_info?: {
+    overall_status: "SUCCESS" | "PARTIAL" | "FAILED";
+    refreshed_at: string;
+    refresh_log: Array<{
+      source: string;
+      status: "UPDATED" | "UNCHANGED" | "FAILED";
+      source_date?: string;
+      checked_at: string;
+      message?: string;
+    }>;
+  };
 };
 
 const sab = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });

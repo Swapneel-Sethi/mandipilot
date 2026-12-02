@@ -5,6 +5,7 @@ import {
   normalizeMarketData
 } from "../../../lib/marketData";
 import { MarketDataSnapshot } from "../../../lib/marketData";
+import { loadSnapshotFromBlob } from "../../../lib/data-refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -53,15 +54,39 @@ async function fetchLiveSnapshot(apiKey: string): Promise<MarketDataSnapshot> {
 
 export async function GET() {
   const apiKey = process.env.DATA_GOV_IN_API_KEY;
-  if (!apiKey) {
-    const snapshot = getStaticMarketData();
-    return NextResponse.json({ ...snapshot, fallbackReason: "DATA_GOV_IN_API_KEY is not configured, so the verified downloaded government snapshot is used." });
+
+  // First, try to serve from the refreshed snapshot
+  const snapshot = await loadSnapshotFromBlob();
+  if (snapshot) {
+    return NextResponse.json({
+      status: snapshot.market_data.status,
+      source: snapshot.market_data.source,
+      source_date: snapshot.market_data.source_date,
+      retrieved_at: snapshot.market_data.retrieved_at,
+      dataset_updated_at: snapshot.market_data.dataset_updated_at,
+      datasetTitle: snapshot.market_data.source,
+      sourceUrl: snapshot.market_data.source,
+      records: snapshot.market_data.records,
+      excluded: snapshot.market_data.excluded,
+      refresh_info: {
+        overall_status: snapshot.overall_status,
+        refreshed_at: snapshot.refreshed_at,
+        refresh_log: snapshot.refresh_log
+      }
+    });
   }
+
+  // Fall back to live fetch if no snapshot exists
+  if (!apiKey) {
+    const staticSnapshot = getStaticMarketData();
+    return NextResponse.json({ ...staticSnapshot, fallbackReason: "DATA_GOV_IN_API_KEY is not configured, so the verified downloaded government snapshot is used." });
+  }
+
   try {
     return NextResponse.json(await fetchLiveSnapshot(apiKey));
   } catch (error) {
-    const snapshot = getStaticMarketData();
+    const staticSnapshot = getStaticMarketData();
     const message = error instanceof Error ? error.message : "Live OGD request failed.";
-    return NextResponse.json({ ...snapshot, fallbackReason: `${message} The verified downloaded government snapshot is used instead.` });
+    return NextResponse.json({ ...staticSnapshot, fallbackReason: `${message} The verified downloaded government snapshot is used instead.` });
   }
 }

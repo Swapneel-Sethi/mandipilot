@@ -99,6 +99,8 @@ export const MARKET_FEE_BENCHMARK = {
   source: "Maharashtra Agricultural Produce Market Committee overview",
   sourceUrl: "https://mahapanan.maharashtra.gov.in/1052/1018/Agricultural-Produce-Market-Committee---Overview",
   sourceDate: "2024",
+  commodity: "Onion",
+  location: "Maharashtra",
   confidence: "MEDIUM" as const,
   method: "Official APMC fee structure. Market fee typically buyer-borne; farmer bears only specific charges per FAQ.",
   note: "Maharashtra FAQ states farmer bears hamali, weighing; adati cannot be charged to farmer."

@@ -1,5 +1,38 @@
 export type Grade = "A" | "B" | "C";
 
+export type MarketQuote = {
+  id: string;
+  market: string;
+  district: string;
+  variety: string;
+  grade: string;
+  modal_price_quintal: number;
+  modal_price_kg: number;
+  min_price_kg: number;
+  max_price_kg: number;
+  source_date: string;
+};
+
+export type ExcludedQuote = {
+  market: string;
+  variety: string;
+  modal_price_quintal: number;
+  reason: string;
+};
+
+export type MarketRecord = {
+  state: string;
+  district: string;
+  market: string;
+  commodity: string;
+  variety: string;
+  grade: string;
+  arrival_date: string;
+  min_price: number;
+  max_price: number;
+  modal_price: number;
+};
+
 export type ProvenanceStatus = 
   | "LIVE" 
   | "USER_PROVIDED" 
@@ -121,4 +154,64 @@ export type OptimizationResult = {
   allocations: Allocation[];
   destination_load: Record<string, number>;
   assumptions: string[];
+};
+
+export type RefreshStatus = "LIVE" | "USER_PROVIDED" | "VERIFIED_STATIC" | "WEB_BENCHMARK" | "RESEARCH_ESTIMATE" | "DERIVED_ESTIMATE" | "DEMO_SYNTHETIC";
+
+export type RefreshRecord = {
+  source: string;
+  status: "UPDATED" | "UNCHANGED" | "FAILED";
+  source_date?: string;
+  checked_at: string;
+  message?: string;
+  source_url?: string;
+};
+
+export type DataRefreshSnapshot = {
+  refreshed_at: string;
+  overall_status: "SUCCESS" | "PARTIAL" | "FAILED";
+  market_data: {
+    status: RefreshStatus;
+    source: string;
+    source_date: string;
+    dataset_updated_at: string;
+    retrieved_at: string;
+    records: MarketQuote[];
+    excluded: ExcludedQuote[];
+  };
+  logistics: {
+    transport: {
+      status: RefreshStatus;
+      source: string;
+      source_url?: string;
+      source_date: string;
+      checked_at: string;
+      values: unknown;
+    };
+    storage: {
+      status: RefreshStatus;
+      source: string;
+      source_url?: string;
+      source_date: string;
+      checked_at: string;
+      values: unknown;
+    };
+    handling: {
+      status: RefreshStatus;
+      source: string;
+      source_url?: string;
+      source_date: string;
+      checked_at: string;
+      values: unknown;
+    };
+    market_fee: {
+      status: RefreshStatus;
+      source: string;
+      source_url?: string;
+      source_date: string;
+      checked_at: string;
+      values: unknown;
+    };
+  };
+  refresh_log: RefreshRecord[];
 };
